@@ -20,6 +20,8 @@ interface Props {
    * listed straight away), else Chess.com.
    */
   initialSource?: ImportSource;
+  /** The workspace already has a heading and navigation to puzzles. */
+  compact?: boolean;
 }
 
 const SOURCES: [ImportSource, string][] = [
@@ -55,7 +57,7 @@ interface Listed {
  * Bring a game in: Chess.com / Lichess username or game link, or a pasted / uploaded PGN. The
  * address can hand it one too: `?game=<a game or profile link>`, or `?user=<name>&site=lichess`.
  */
-export function GameImport({ onGame: openGame, initialSource }: Props) {
+export function GameImport({ onGame: openGame, initialSource, compact = false }: Props) {
   const [source, setSource] = useState<ImportSource>(initialSource ?? "chesscom");
   const fromFile = useRef(false);
   /** A review starts: counted (anonymously) by where the game came from. */
@@ -195,7 +197,7 @@ export function GameImport({ onGame: openGame, initialSource }: Props) {
   return (
     <div className="gimport">
       <div className="gimport-head">
-        <span className="eyebrow">Review a whole game</span>
+        {!compact && <span className="eyebrow">Review a whole game</span>}
         <div className="tabs gimport-tabs" role="tablist" aria-label="Where is the game?">
           {SOURCES.map(([id, label]) => (
             <button
@@ -340,7 +342,7 @@ export function GameImport({ onGame: openGame, initialSource }: Props) {
         </ul>
       )}
 
-      {games && games.list.length > 1 && (
+      {!compact && games && games.list.length > 1 && (
         <p className="small muted glist-more">
           <Link href="/puzzles">Make puzzles from these games</Link>: what you get wrong most, as positions to practise on.
         </p>
@@ -363,14 +365,16 @@ export function GameImport({ onGame: openGame, initialSource }: Props) {
         </ul>
       )}
 
-      <div className="dock-row">
-        <span className="small muted">Try a classic:</span>
-        {CLASSIC_GAMES.map((g) => (
-          <button key={g.id} className="chip" onClick={() => open(g.pgn)}>
-            {g.name}
-          </button>
-        ))}
-      </div>
+      {!compact && (
+        <div className="dock-row">
+          <span className="small muted">Try a classic:</span>
+          {CLASSIC_GAMES.map((g) => (
+            <button key={g.id} className="chip" onClick={() => open(g.pgn)}>
+              {g.name}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

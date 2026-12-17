@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import localFont from "next/font/local";
 import { PageVeil } from "@/components/PageVeil";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { UsageTracker } from "@/components/UsageTracker";
@@ -12,10 +12,12 @@ import "./globals.css";
 
 // One family for the whole site. Archivo's width axis gives the condensed display cut
 // (headlines) and the normal cut (logo, body) from the same font. SIL Open Font License.
-const archivo = Archivo({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  style: ["normal", "italic"],
+const archivo = localFont({
+  src: [
+    { path: "../assets/fonts/Archivo-Latin.woff2", weight: "100 900", style: "normal" },
+    { path: "../assets/fonts/Archivo-Italic-Latin.woff2", weight: "100 900", style: "italic" },
+  ],
+  declarations: [{ prop: "font-stretch", value: "62.5% 125%" }],
   variable: "--font-archivo",
   display: "swap",
 });

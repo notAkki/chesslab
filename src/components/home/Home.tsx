@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "@/components/Link";
 import { countUse } from "@/lib/usage";
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
@@ -12,13 +13,8 @@ import { AddToChrome } from "../AddToChrome";
 import { InstallApp } from "../InstallApp";
 import { LogoMark, Wordmark } from "../Logo";
 import { useTheme } from "../ThemeToggle";
-import { Concepts } from "./Concepts";
-import { Extension } from "./Extension";
-import { Faq } from "./Faq";
-import { Flags } from "./Flags";
-import { Labels } from "./Labels";
-import { ReviewedCount } from "./ReviewedCount";
-import { Story } from "./Story";
+
+import styles from "./Workspace.module.css";
 
 const HeroKnight = dynamic(() => import("./HeroKnight"), { ssr: false });
 
@@ -45,7 +41,7 @@ interface Props {
   onFen: (setup: PositionSetup, complete: boolean) => void;
   onHand: () => void;
   onSample: (fen: string) => void;
-  /** On a landing page: its hero, and its own sections (`children`) in place of the home page's. */
+  /** Promotional routes supply their own hero and sections. */
   variant?: HomeVariant;
   children?: ReactNode;
 }
@@ -168,10 +164,76 @@ function useMedia(query: string) {
   return r;
 }
 
-export function Home({ onHero, onGame, onPhoto, onFen, onHand, onSample, variant, children }: Props) {
+function useHomeDrop({ onGame, onPhoto }: Pick<Props, "onGame" | "onPhoto">) {
   const [drag, setDrag] = useState(false);
   const [dropError, setDropError] = useState<string | null>(null);
-  const positionFirst = variant?.tool === "position";
+  /** A dropped .pgn is reviewed; a dropped image is read as a board photo. */
+  const dropFile = async (f: File) => {
+    setDropError(null);
+    if (f.type.startsWith("image/")) return onPhoto(f);
+    if (/\.pgn$|\.txt$/i.test(f.name) || f.type.startsWith("text/")) {
+      try {
+        const g = parseFirstGame(await f.text());
+        countUse("review", "file");
+        onGame(g);
+      } catch (e) {
+        setDropError(e instanceof PgnError ? e.message : "That file couldn't be read as a game.");
+      }
+      return;
+    }
+    setDropError("Drop a board photo (JPEG, PNG, WebP) or a .pgn file.");
+  };
+  const dropHandlers: DropHandlers = {
+    onDragOver: (e: React.DragEvent) => {
+      e.preventDefault();
+      setDrag(true);
+    },
+    onDragLeave: () => setDrag(false),
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      setDrag(false);
+      const f = e.dataTransfer.files[0];
+      if (f) void dropFile(f);
+    },
+  };
+
+  return { drag, dropHandlers, dropError };
+}
+
+export function Home(props: Props) {
+  const drop = useHomeDrop(props);
+  if (props.variant) return <LandingHome {...props} {...drop} variant={props.variant} />;
+
+  const { onGame, onPhoto, onFen, onHand, onSample } = props;
+  const { drag, dropHandlers, dropError } = drop;
+  return (
+    <main className={styles.workspace} {...dropHandlers}>
+      <section aria-labelledby="workspace-title">
+        <h1 id="workspace-title">Review a game</h1>
+        <div className={`hero-box${drag ? ` ${styles.receiving}` : ""}`}>
+          <GameImport onGame={onGame} compact />
+          {dropError && <p className="hero-issue" role="alert">{dropError}</p>}
+        </div>
+      </section>
+
+      <details className={styles.position}>
+        <summary>Analyse a position</summary>
+        <PositionInputs drag={drag} onPhoto={onPhoto} onFen={onFen} onHand={onHand} onSample={onSample} />
+      </details>
+
+      <nav className={styles.references} aria-label="Resources">
+        <Link href="/games">Browse reviewed games</Link>
+        <Link href="/credits">How it works and credits</Link>
+        <InstallApp className="linkish" />
+      </nav>
+    </main>
+  );
+}
+
+function LandingHome({
+  onHero, onGame, onPhoto, onFen, onHand, onSample, variant, children, drag, dropHandlers, dropError,
+}: Props & { variant: HomeVariant } & ReturnType<typeof useHomeDrop>) {
+  const positionFirst = variant.tool === "position";
   const webgl = useWebGL();
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const theme = useTheme();
@@ -210,42 +272,11 @@ export function Home({ onHero, onGame, onPhoto, onFen, onHand, onSample, variant
   // phone takes long enough to make the logo stutter if both run at once.
   const logoPlayed = useBootLogoPlayed();
 
-  const boxRef = useRef<HTMLDivElement>(null);
   const positionRef = useRef<HTMLElement>(null);
   const gameRef = useRef<HTMLElement>(null);
   const scrollTo = (el: HTMLElement | null, block: ScrollLogicalPosition) => {
     el?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block });
     el?.querySelector<HTMLInputElement>("input, textarea")?.focus({ preventScroll: true });
-  };
-
-  /** A dropped .pgn is reviewed; a dropped image is read as a board photo. */
-  const dropFile = async (f: File) => {
-    setDropError(null);
-    if (f.type.startsWith("image/")) return onPhoto(f);
-    if (/\.pgn$|\.txt$/i.test(f.name) || f.type.startsWith("text/")) {
-      try {
-        const g = parseFirstGame(await f.text());
-        countUse("review", "file");
-        onGame(g);
-      } catch (e) {
-        setDropError(e instanceof PgnError ? e.message : "That file couldn't be read as a game.");
-      }
-      return;
-    }
-    setDropError("Drop a board photo (JPEG, PNG, WebP) or a .pgn file.");
-  };
-  const dropHandlers: DropHandlers = {
-    onDragOver: (e: React.DragEvent) => {
-      e.preventDefault();
-      setDrag(true);
-    },
-    onDragLeave: () => setDrag(false),
-    onDrop: (e: React.DragEvent) => {
-      e.preventDefault();
-      setDrag(false);
-      const f = e.dataTransfer.files[0];
-      if (f) void dropFile(f);
-    },
   };
 
   const fallbackMark = (
@@ -272,19 +303,18 @@ export function Home({ onHero, onGame, onPhoto, onFen, onHand, onSample, variant
             <Wordmark className="logo-word hero-word" />
           </p>
           <h1 className="hero-title" id="hero-title">
-            {variant?.title ?? "Review any chess game, move by move."}
+            {variant.title}
           </h1>
           <p className="hero-lede">
-            {variant?.lede ??
-              "Enter a Chess.com or Lichess username, a game link or a PGN. Stockfish labels every move from Brilliant to Blunder and explains why. Free, in your browser."}
+            {variant.lede}
           </p>
 
-          <div ref={boxRef} className="hero-box">
+          <div className="hero-box">
             {positionFirst ? (
               // The hero takes the drop itself, so the drop zone inside it doesn't.
               <PositionInputs drag={drag} onPhoto={onPhoto} onFen={onFen} onHand={onHand} onSample={onSample} />
             ) : (
-              <GameImport onGame={onGame} initialSource={variant?.tool === "position" ? undefined : variant?.tool} />
+              <GameImport onGame={onGame} initialSource={variant.tool === "position" ? undefined : variant.tool} />
             )}
             {dropError && <p className="hero-issue">{dropError}</p>}
           </div>
@@ -307,9 +337,7 @@ export function Home({ onHero, onGame, onPhoto, onFen, onHand, onSample, variant
             )}
           </div>
           {!positionFirst && <p className="hero-note">The Chrome extension reviews your Chess.com games right where you play them.</p>}
-          {!variant && <ReviewedCount />}
         </div>
-        {!variant && <Flags />}
       </section>
 
       {positionFirst ? (
@@ -340,40 +368,7 @@ export function Home({ onHero, onGame, onPhoto, onFen, onHand, onSample, variant
         </section>
       )}
 
-      {variant ? (
-        children
-      ) : (
-        <>
-          <Labels />
-
-          <Extension />
-
-          <Story onTry={onSample} />
-
-          <section className="section">
-            <div className="section-head">
-              <h2 className="h-section">What each idea looks like on the board</h2>
-              <p className="section-lede">Once you&apos;ve seen these a few times, you start spotting them in your own games before the engine points them out.</p>
-            </div>
-            <Concepts />
-          </section>
-
-          <Faq />
-
-          <section className="closing">
-            <h2 className="h-section">Bring the game you lost last night.</h2>
-            <p className="section-lede">Type your Chess.com username, or paste a game link or the PGN, then step through it move by move.</p>
-            <div className="closing-actions">
-              <button className="btn btn-primary btn-xl" onClick={() => scrollTo(boxRef.current, "center")}>
-                Review a game
-              </button>
-              <AddToChrome from="closing" className="btn btn-xl btn-ghost closing-ext">
-                Add to Chrome
-              </AddToChrome>
-            </div>
-          </section>
-        </>
-      )}
+      {children}
     </>
   );
 }

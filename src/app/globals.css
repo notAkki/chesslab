@@ -26,9 +26,6 @@
   --dim-2: #606963;
   --sage: #7fa58c;
 
-  --sq-l: #eae6d6;
-  --sq-d: #5e8a6f;
-
   --brand: 255 118 41;
   --red: 255 75 62;
   --gold: 255 197 61;
@@ -67,6 +64,22 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1);
   color-scheme: dark;
+}
+
+:root,
+.appearance-swatch[data-board-palette="sage"] {
+  --sq-l: #eae6d6;
+  --sq-d: #5e8a6f;
+}
+
+[data-board-palette="walnut"] {
+  --sq-l: #ebdfce;
+  --sq-d: #79573c;
+}
+
+[data-board-palette="slate"] {
+  --sq-l: #dce3e9;
+  --sq-d: #46617b;
 }
 
 /* The light theme is the default; the dark one is only for visitors who pick it (data-theme="dark"
@@ -1072,11 +1085,7 @@ textarea.input {
   align-items: center;
 }
 
-/* The history link is the widest optional item in the bar: with it the home bar's contents
-   need about 963 px (without it, 894 px). It has its own rule, apart from .navlink-wide's
-   phone breakpoint, and shows only where the bar fits with it — 980 leaves room for font and
-   zoom differences — so the cookie button at the end is never pushed off. The footer and the
-   review page link to the history at every width. */
+/* Keep the denser landing and review navigation from wrapping at tablet widths. */
 @media (max-width: 980px) {
   .navlink-history {
     display: none;
@@ -1096,37 +1105,6 @@ textarea.input {
 
 .navlink:hover {
   color: var(--bone);
-}
-
-/* Buy Me a Coffee: the official button's colours and wording, sized for the top bar */
-.bmc {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 14px 0 11px;
-  border-radius: 10px;
-  border: 1px solid #000000;
-  background: #ffdd00;
-  color: #000000;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 14.5px;
-  line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: box-shadow 0.15s, transform 0.15s var(--ease-out);
-}
-
-.bmc:hover {
-  box-shadow: 0 0 0 3px rgb(255 221 0 / 0.28);
-}
-
-.bmc:active {
-  transform: translateY(1px);
-}
-
-.bmc-emoji {
-  font-size: 17px;
 }
 
 .footer {
@@ -1208,27 +1186,8 @@ textarea.input {
     position: static;
   }
 
-  .topbar-app .bmc {
-    width: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .topbar-app .bmc-text {
-    display: none;
-  }
-
   .topbar-nav {
     gap: 12px;
-  }
-}
-
-@media (max-width: 420px) {
-  .bmc {
-    height: 34px;
-    padding: 0 10px 0 8px;
-    font-size: 13px;
-    gap: 5px;
   }
 }
 
@@ -4802,7 +4761,7 @@ em {
   border-bottom-color: var(--line);
 }
 
-/* Light/dark switch */
+/* Appearance */
 .theme-toggle {
   display: grid;
   place-items: center;
@@ -4831,16 +4790,79 @@ em {
   stroke-linejoin: round;
 }
 
-.tt-moon {
-  display: none;
+.appearance {
+  width: min(390px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: clamp(14px, 5vw, 22px);
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--slab);
+  color: var(--bone);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.28);
 }
 
-:root:not([data-theme="dark"]) .tt-sun {
-  display: none;
+.appearance::backdrop {
+  background: rgb(0 0 0 / 0.35);
 }
 
-:root:not([data-theme="dark"]) .tt-moon {
-  display: block;
+.appearance h2 {
+  margin: 0 0 18px;
+  font-size: 20px;
+}
+
+.appearance fieldset {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.appearance legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.appearance-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.appearance-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.appearance-options label:has(input:checked) {
+  background: var(--slab-2);
+  border-color: var(--sage);
+}
+
+.appearance-options input {
+  margin: 0;
+  accent-color: var(--sage);
+}
+
+.appearance-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  background:
+    conic-gradient(var(--sq-l) 25%, var(--sq-d) 0 50%, var(--sq-l) 0 75%, var(--sq-d) 0);
+}
+
+.appearance form {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* Single positions: a drop zone for a photo, and a FEN or a board set up by hand. */
@@ -5501,6 +5523,13 @@ a.btn {
   min-width: 280px;
 }
 
+@media (min-width: 961px) and (min-height: 720px) {
+  .rv-board {
+    position: sticky;
+    top: 76px;
+  }
+}
+
 .rv-player {
   display: flex;
   align-items: center;
@@ -5620,22 +5649,36 @@ a.btn {
   min-width: 0;
 }
 
-.rv-head,
 .rv-card,
 .rv-moments,
 .rv-opening,
-.rv-table,
 .rv-moves,
-.rv-deep {
+.rv-deep,
+.rv-details {
   padding: 16px;
   border-radius: 18px;
   background: var(--slab);
   border: 1px solid var(--line);
 }
 
+.rv-details {
+  padding: 0;
+}
+
+.rv-details > summary {
+  padding: 12px 16px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.rv-details[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+
 .rv-head {
   display: grid;
   gap: 10px;
+  padding: 16px;
 }
 
 .rv-title {
@@ -5657,6 +5700,7 @@ a.btn {
 .rv-progress {
   display: grid;
   gap: 6px;
+  padding: 4px 2px;
 }
 
 .rv-progress-bar {
@@ -5693,6 +5737,7 @@ a.btn {
 
 .rv-depth {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -5957,6 +6002,7 @@ a.btn {
 }
 
 .rv-table {
+  padding: 0 16px 16px;
   display: grid;
   gap: 2px;
   padding: 10px 12px;
@@ -7727,27 +7773,6 @@ a.btn {
   }
 }
 
-/* Tablets: the app screens' top bar also holds actions, so the extras get compact. */
-@media (max-width: 1100px) {
-  .topbar-app .bmc {
-    width: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .topbar-app .bmc-text {
-    display: none;
-  }
-}
-
-/* The app screens' bar also holds New game and Add to Chrome, so with Puzzles and History in
-   it "How it works" gives way first (it is in the footer too). */
-@media (max-width: 1180px) {
-  .topbar-app .navlink-how {
-    display: none;
-  }
-}
-
 /* The home bar keeps room for Add to Chrome even while it is hidden, so its links give way
    earlier than the app screens': first "How it works", then the credit (both are in the footer). */
 @media (max-width: 1100px) {
@@ -7759,31 +7784,6 @@ a.btn {
 @media (max-width: 1000px) {
   .topbar-home .navlink-credit,
   .topbar-app .navlink-credit {
-    display: none;
-  }
-}
-
-/* Phones: the home bar and the other pages' bars also hold the theme switch, so the cookie
-   button keeps only its cookie (as on the app screens). */
-@media (max-width: 480px) {
-  .topbar .bmc {
-    width: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .topbar .bmc-text {
-    display: none;
-  }
-}
-
-/* The narrowest phones (320–380px): the cookie button shrinks to its cookie. */
-@media (max-width: 380px) {
-  .bmc {
-    padding: 0 10px;
-  }
-
-  .bmc-text {
     display: none;
   }
 }
@@ -7895,21 +7895,37 @@ a.btn {
 
   .rv-board > .board-wrap {
     order: 2;
+    scroll-margin-top: 40px;
   }
 
   .rv-board > .rv-player:nth-child(4) {
     order: 3;
   }
 
-  .rv-head {
+  .rv-card {
     order: 4;
   }
 
-  .rv-table {
+  .rv-moments {
     order: 5;
+    min-width: 0;
   }
 
-  .rv-card {
+  .rv-moment-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 4px;
+    margin: -4px;
+  }
+
+  .rv-moment {
+    flex: none;
+    min-height: 36px;
+  }
+
+  .rv-progress,
+  .rv-desk > .notice-error {
     order: 6;
   }
 
@@ -7921,21 +7937,27 @@ a.btn {
     order: 8;
   }
 
-  .rv-moments {
+  .rv-details {
     order: 9;
   }
 
-  .rv-opening {
+  .rv-moves {
     order: 10;
   }
 
-  .rv-moves {
+  .rv-opening {
     order: 11;
-    max-height: none;
   }
 
   .rv-deep {
     order: 12;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rv-strip,
+    .rv-moment-row {
+      scroll-behavior: smooth;
+    }
   }
 
   .rv-board > .rv-dock {

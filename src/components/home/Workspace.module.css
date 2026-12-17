@@ -1,0 +1,79 @@
+.workspace {
+  width: min(100%, 840px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: clamp(24px, 6vw, 72px) auto 48px;
+  padding-inline: clamp(12px, 3vw, 24px);
+}
+
+.workspace h1 {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.workspace .receiving {
+  border-color: rgb(var(--brand));
+}
+
+.position {
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.position summary {
+  padding: 14px 0;
+  color: var(--bone-2);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.position summary:hover,
+.position[open] summary {
+  color: var(--bone);
+}
+
+.position[open] {
+  padding-bottom: 16px;
+}
+
+.references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 4px 2px;
+  font-size: 13px;
+}
+
+.references a {
+  color: var(--bone-2);
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+
+.references a:hover {
+  color: var(--bone);
+}
+
+@media (max-width: 760px) {
+  /* Safari zooms the page when a smaller text field receives focus. */
+  .workspace :global(.input) {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .toolbar :global(.logo-word) {
+    display: none;
+  }
+
+  .toolbar {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+}

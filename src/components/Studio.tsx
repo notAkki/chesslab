@@ -17,9 +17,10 @@ import { SITE_NAME } from "@/lib/brand";
 import { AddToChrome } from "./AddToChrome";
 import { Logo } from "./Logo";
 import { showPageChange } from "./PageVeil";
-import { SiteCredit, SiteFooter, SupportButton } from "./SiteLinks";
+import { SiteCredit, SiteFooter } from "./SiteLinks";
 import { ThemeToggle } from "./ThemeToggle";
 import { Home, type HomeVariant } from "./home/Home";
+import workspaceStyles from "./home/Workspace.module.css";
 import { SetupView } from "./setup/SetupView";
 import { AnalysisView } from "./analysis/AnalysisView";
 import { ReviewView } from "./review/ReviewView";
@@ -299,10 +300,16 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
     });
   };
 
+  const landingHome = stage === "home" && !!variant;
+  const workspaceHome = stage === "home" && !variant;
+  const toolbar = landingHome
+    ? `topbar topbar-home${atHero ? " topbar-hero" : ""}${game ? " topbar-back" : ""}`
+    : `topbar topbar-app${stage === "analysis" ? " topbar-crowded" : ""}${workspaceHome ? ` ${workspaceStyles.toolbar}` : ""}`;
+
   return (
     <div className="shell">
-      <header className={stage === "home" ? `topbar topbar-home${atHero ? " topbar-hero" : ""}${game ? " topbar-back" : ""}` : `topbar topbar-app${stage === "analysis" ? " topbar-crowded" : ""}`}>
-        {variant && stage === "home" ? (
+      <header className={toolbar}>
+        {landingHome ? (
           <Link className="topbar-brand" href="/" aria-label={`${SITE_NAME} home`}>
             <Logo size={34} animate={false} />
           </Link>
@@ -329,23 +336,24 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
               {stage === "review" ? "New game" : "New position"}
             </button>
           )}
-          {(stage === "home" || stage === "review") && (
+          {landingHome && (
             <AddToChrome from="header" className="btn btn-sm navlink-wide topbar-ext">
               Add to Chrome
             </AddToChrome>
           )}
-          <Link className="navlink navlink-wide" href="/puzzles">
+          <Link className={workspaceHome ? "navlink" : "navlink navlink-wide"} href="/puzzles">
             Puzzles
           </Link>
-          <Link className="navlink navlink-wide navlink-how" href="/credits">
-            How it works
-          </Link>
-          <Link className="navlink navlink-wide navlink-history" href="/history">
+          {landingHome && (
+            <Link className="navlink navlink-wide navlink-how" href="/credits">
+              How it works
+            </Link>
+          )}
+          <Link className={workspaceHome ? "navlink" : "navlink navlink-wide navlink-history"} href="/history">
             History
           </Link>
-          <SiteCredit className="navlink navlink-wide navlink-credit" />
+          {landingHome && <SiteCredit className="navlink navlink-wide navlink-credit" />}
           <ThemeToggle />
-          <SupportButton />
         </nav>
       </header>
 
@@ -413,7 +421,7 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
         <AnalysisView key={`${fen}-${runId}`} fen={fen} orientation={orientation} onOrientation={setOrientation} onEdit={() => go("setup")} />
       )}
 
-      {stage === "home" && <SiteFooter />}
+      {landingHome && <SiteFooter />}
     </div>
   );
 }

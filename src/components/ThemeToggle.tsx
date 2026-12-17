@@ -1,36 +1,90 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { currentTheme, DEFAULT_THEME, setTheme, subscribeTheme, type Theme } from "@/lib/theme";
+import { useId, useRef, useSyncExternalStore } from "react";
+import {
+  BOARD_PALETTES,
+  currentBoardPalette,
+  currentTheme,
+  DEFAULT_BOARD_PALETTE,
+  DEFAULT_THEME,
+  setBoardPalette,
+  setTheme,
+  subscribeTheme,
+  type BoardPalette,
+  type Theme,
+} from "@/lib/theme";
 import { countUse } from "@/lib/usage";
 
-/** The theme in use, kept in sync with the toggle (the default on the server). */
+/** The page theme in use (the default on the server). */
 export function useTheme(): Theme {
   return useSyncExternalStore(subscribeTheme, currentTheme, () => DEFAULT_THEME);
 }
 
-/** Switches between the light and dark themes; the icon shows the one it switches to. */
+const PAGE_THEMES = { light: "Light", dark: "Dark" } as const;
+
 export function ThemeToggle() {
   const theme = useTheme();
-  const next: Theme = theme === "dark" ? "light" : "dark";
+  const palette = useSyncExternalStore(subscribeTheme, currentBoardPalette, () => DEFAULT_BOARD_PALETTE);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
+
   return (
-    <button
-      className="theme-toggle"
-      onClick={() => {
-        setTheme(next);
-        countUse("act", "theme");
-      }}
-      aria-label={`Switch to the ${next} theme`}
-      title={`Switch to the ${next} theme`}
-    >
-      {/* Both icons are drawn; CSS shows the right one before scripts run (see .theme-toggle). */}
-      <svg viewBox="0 0 24 24" aria-hidden className="tt-sun">
-        <circle cx="12" cy="12" r="4.2" />
-        <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
-      </svg>
-      <svg viewBox="0 0 24 24" aria-hidden className="tt-moon">
-        <path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6z" />
-      </svg>
-    </button>
+    <>
+      <button
+        type="button"
+        className="theme-toggle"
+        onClick={() => dialog.current?.showModal()}
+        aria-label="Appearance"
+        aria-haspopup="dialog"
+        title="Appearance"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none" />
+        </svg>
+      </button>
+      <dialog ref={dialog} className="appearance" aria-labelledby={heading}>
+        <h2 id={heading}>Appearance</h2>
+        <fieldset>
+          <legend>Page theme</legend>
+          <div className="appearance-options">
+            {(Object.keys(PAGE_THEMES) as Theme[]).map((option) => (
+              <label key={option}>
+                <input
+                  type="radio"
+                  name="page-theme"
+                  checked={theme === option}
+                  onChange={() => {
+                    setTheme(option);
+                    countUse("act", "theme");
+                  }}
+                />
+                {PAGE_THEMES[option]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Board colours</legend>
+          <div className="appearance-options">
+            {(Object.keys(BOARD_PALETTES) as BoardPalette[]).map((option) => (
+              <label key={option}>
+                <input
+                  type="radio"
+                  name="board-palette"
+                  checked={palette === option}
+                  onChange={() => setBoardPalette(option)}
+                />
+                <span className="appearance-swatch" data-board-palette={option} aria-hidden />
+                {BOARD_PALETTES[option]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <form method="dialog">
+          <button type="submit" className="btn btn-primary btn-sm">Done</button>
+        </form>
+      </dialog>
+    </>
   );
 }
