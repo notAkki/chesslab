@@ -1,6 +1,6 @@
 import {
   ArrowDownUp, Check, ChevronLeft, ChevronRight, ClipboardList, Grid3X3, Link,
-  LoaderCircle, Microscope, Play, Settings, SkipBack, SkipForward,
+  LoaderCircle, Microscope, Play, CornerUpLeft, Settings, SkipBack, SkipForward,
 } from "lucide-react";
 
 const icons = {
@@ -11,6 +11,7 @@ const icons = {
   play: Play,
   overview: ClipboardList,
   start: Grid3X3,
+  return: CornerUpLeft,
   flip: ArrowDownUp,
   analysis: Microscope,
   settings: Settings,

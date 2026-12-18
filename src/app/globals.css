@@ -6298,6 +6298,31 @@ a.btn {
   opacity: 0.6;
 }
 
+.rv-inline-variation {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-inline: 4px;
+  padding: 1px 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--slab-3) 50%, transparent);
+}
+
+.rv-inline-variation .rv-strip-mv {
+  border-radius: 999px;
+}
+
+.rv-strip .rv-strip-return {
+  padding-inline: 5px;
+  color: var(--dim);
+}
+
+.rv-strip-return svg {
+  width: 14px;
+  height: 14px;
+}
+
 .rv-strip-frame {
   position: relative;
   min-width: 0;
@@ -6379,103 +6404,6 @@ a.btn {
 
 .rv-strip-on .rv-strip-num {
   color: inherit;
-}
-
-/* Side lines are grouped inline at the position they branch from. */
-.rv-side {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  margin: 0 3px;
-  padding: 0 3px 0 5px;
-  border-left: 2px solid rgb(var(--brand) / 0.6);
-  background: rgb(var(--brand) / 0.05);
-  border-radius: 0 8px 8px 0;
-}
-
-.rv-side-moves {
-  display: flex;
-  gap: 2px;
-  white-space: nowrap;
-}
-
-.rv-side-move {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 0;
-  background: none;
-  padding: 3px 6px;
-  border-radius: 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.rv-side-move:hover {
-  background: var(--slab-3);
-}
-
-.rv-side-move .rv-wait-dot {
-  width: 13px;
-  height: 13px;
-}
-
-.rv-side-move.rv-cell-mark .rv-san {
-  color: color-mix(in srgb, var(--cls-c) var(--tint), var(--bone));
-}
-
-.rv-side-num {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--dim);
-}
-
-.rv-side-x {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--dim);
-  font-size: 17px;
-  line-height: 1;
-}
-
-.rv-side-x:hover {
-  background: var(--slab-3);
-}
-
-.rv-side-tag {
-  margin-left: 6px;
-  color: rgb(var(--brand));
-  font-weight: 600;
-}
-
-.rv-side-tag::before {
-  content: "· ";
-}
-
-.rv-cell-on,
-.rv-cell-on:hover {
-  background: rgb(var(--gold) / 0.16);
-  box-shadow: inset 0 0 0 1px rgb(var(--gold) / 0.7);
-}
-
-.rv-wait-dot {
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  flex: none;
-  background: var(--line-2);
-  animation: pulse-dot 1.2s ease-in-out infinite alternate;
-}
-
-@keyframes pulse-dot {
-  to {
-    opacity: 0.35;
-  }
 }
 
 .rv-cell-mark .rv-san {
@@ -6622,7 +6550,6 @@ a.btn {
 @media (prefers-reduced-motion: reduce) {
   .bs-stamp,
   .egraph-dot,
-  .rv-wait-dot,
   .rv-card,
   .glist,
   .glist-head,

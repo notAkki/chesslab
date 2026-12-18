@@ -19,7 +19,7 @@ import { placementFromFen } from "@/lib/chess/fen";
 import { other, type Color, type Square } from "@/lib/chess/types";
 import type { Evaluation } from "@/lib/engine/score";
 import { emptyMarks, type Marks } from "@/lib/facts/types";
-import { ANNOTATION, CLASS_INFO, CLASS_ORDER, type ClassifiedMove, type MoveClass, type PositionAnalysis } from "@/lib/review/classify";
+import { CLASS_INFO, CLASS_ORDER, type ClassifiedMove, type MoveClass, type PositionAnalysis } from "@/lib/review/classify";
 import { explainOpening, explainReviewMove } from "@/lib/review/explain";
 import { placeMoves, positionKey, stepSelection, type SideLine } from "@/lib/review/lines";
 import type { GameMove, ParsedGame } from "@/lib/review/pgn";
@@ -86,6 +86,32 @@ const cacheFor = (caches: Map<number, ClassifyCache>, id: number): ClassifyCache
   return c;
 };
 
+function StripMove({ move, classified, index, lineId, selected, onPick }: {
+  move: GameMove;
+  classified?: ClassifiedMove;
+  index: number;
+  lineId?: number;
+  selected: boolean;
+  onPick: () => void;
+}) {
+  const marked = classified && COLOURED.includes(classified.cls);
+  return (
+    <button
+      data-ply={lineId === undefined ? index + 1 : undefined}
+      data-side={lineId === undefined ? undefined : `${lineId}-${index + 1}`}
+      className={`rv-strip-mv ${selected ? "rv-strip-on" : ""} ${marked ? "rv-cell-mark" : ""}`}
+      style={marked ? { ["--cls-c" as string]: CLASS_INFO[classified.cls].color } : undefined}
+      onClick={onPick}
+      aria-label={classified ? `${moveName(move)}, ${CLASS_INFO[classified.cls].label}` : moveName(move)}
+      aria-current={selected || undefined}
+    >
+      {(move.color === "w" || index === 0) && <span className="rv-strip-num">{move.moveNumber}{move.color === "w" ? "." : "…"}</span>}
+      {marked && <ClassIcon cls={classified.cls} size={13} />}
+      <span className="rv-san">{move.san}</span>
+    </button>
+  );
+}
+
 const ACCURACY_NOTE = "Average accuracy per move, on Chess.com's scale (fitted on real Chess.com reviews; usually within about 3–4 points)";
 const PERFORMANCE_NOTE = "Performance rating: this game's accuracy against what players of this rating usually manage, in rating points. An estimate from one game.";
 
@@ -134,7 +160,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
   const ply = pickedPly ?? (r.status === "done" ? n : previewPly);
   const resumeReview = (pickedPly ?? 0) > 0;
   const [line, setLine] = useState<LineView | null>(null);
-  // Side lines: moves played on the board instead of the game's, analysed and labelled like the game.
+  // The current temporary variation, stored in the form the line helpers accept.
   const [lines, setLines] = useState<SideLine[]>([]);
   const [side, setSide] = useState<SideAt | null>(null);
   const nextId = useRef(1);
@@ -252,6 +278,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
       if (next > 0) setOverview(false);
       setPickedPly(next);
       setSide(null);
+      setLines([]);
       setLine(null);
       setHover(null);
       setAnimKey((k) => k + 1);
@@ -289,12 +316,6 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
     },
     [side, go, ply, game, lines, pick],
   );
-
-  const removeLine = (id: number) => {
-    const l = lines.find((x) => x.id === id);
-    setLines((ls) => ls.filter((x) => x.id !== id));
-    if (l && side?.id === id) go(l.from);
-  };
 
   useEffect(() => {
     if (!active) return;
@@ -406,9 +427,12 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
     } else res = placeMoves(game, lines, side ? { line: side.id, ply: side.ply } : { line: null, ply }, [uci], nextId.current);
     if (!res) return;
     nextId.current = res.nextId;
-    if (res.lines !== lines) setLines(res.lines);
-    if (res.sel.line === null) go(res.sel.ply);
-    else pick(res.sel.line, res.sel.ply, res.lines);
+    if (res.sel.line === null) {
+      go(res.sel.ply);
+    } else {
+      if (res.lines !== lines) setLines(res.lines.filter(variation => variation.id === res.sel.line));
+      pick(res.sel.line, res.sel.ply, res.lines);
+    }
   };
 
   const marks = useMemo((): Marks => {
@@ -458,50 +482,6 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
     revealBoard();
   };
 
-  // Keep each side line next to the game position it branches from.
-  const linesAt = useMemo(() => {
-    const out = new Map<number, SideLine[]>();
-    for (const l of lines) out.set(l.from, [...(out.get(l.from) ?? []), l]);
-    return out;
-  }, [lines]);
-
-  const sideStrip = (l: SideLine) => {
-    const labels = lineLabels.get(l.id) ?? [];
-    const instead = game.moves[l.from];
-    return (
-      <div key={l.id} className="rv-side" role="group" aria-label={instead ? `Your line instead of ${moveName(instead)}` : "Your line after the game"}>
-        <span className="rv-side-moves">
-          {l.moves.map((m, k) => {
-            const c = labels[k];
-            const on = side?.id === l.id && side.ply === k + 1;
-            const num = m.color === "w" ? `${m.moveNumber}.` : k === 0 ? `${m.moveNumber}…` : "";
-            return (
-              <button
-                key={k}
-                data-side={`${l.id}-${k + 1}`}
-                className={`rv-side-move ${on ? "rv-cell-on" : ""} ${c && COLOURED.includes(c.cls) ? "rv-cell-mark" : ""}`}
-                style={c ? { ["--cls-c" as string]: CLASS_INFO[c.cls].color } : undefined}
-                onClick={() => pick(l.id, k + 1)}
-                aria-label={`${moveName(m)}, ${c ? CLASS_INFO[c.cls].label : "being analysed"}`}
-                aria-current={on || undefined}
-              >
-                {num && <span className="rv-side-num mono">{num}</span>}
-                {c ? <ClassIcon cls={c.cls} size={13} /> : <span className="rv-wait-dot" aria-hidden />}
-                <span className="rv-san">
-                  {m.san}
-                  {c && ANNOTATION[c.cls] && c.cls !== "miss" ? ANNOTATION[c.cls] : ""}
-                </span>
-              </button>
-            );
-          })}
-        </span>
-        <button className="rv-side-x" onClick={() => removeLine(l.id)} aria-label="Remove this line" title="Remove this line">
-          ×
-        </button>
-      </div>
-    );
-  };
-
   const turnAt = (boardFen.split(" ")[1] as Color) ?? "w";
   const opening = r.review.opening?.name ?? game.opening;
   const gameDate = game.headers.Date && !game.headers.Date.startsWith("?") ? game.headers.Date.replace(/\.\?\?/g, "") : null;
@@ -539,39 +519,35 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
     : null;
   const overviewDetails = [outcome?.kind === "draw" ? null : game.result, opening, gameDate].filter(Boolean).join(" · ");
 
+  const variationStrip = sideLine && (
+    <div className="rv-inline-variation" role="group" aria-label="Variation moves">
+      {sideLine.moves.map((move, i) => (
+        <StripMove key={move.ply} move={move} classified={sideLabels[i]} index={i}
+          lineId={sideLine.id} selected={side?.ply === i + 1} onPick={() => pick(sideLine.id, i + 1)} />
+      ))}
+      <button type="button" className="rv-strip-mv rv-strip-return" onClick={() => go(sideLine.from)} aria-label="Back to game" title="Back to game">
+        <Icon name="return" />
+      </button>
+    </div>
+  );
+
   const view = (
     <main className="review" ref={reviewRef}>
       <div className="rv-board-slot">
         <section className="board-col rv-board" aria-label="Board">
-          {/* A single horizontal move list for the game and any side lines. */}
           <div className="rv-strip-frame">
             <div className="rv-strip" ref={stripRef} role="group" aria-label="Moves" translate="no">
               <button data-ply={0} className={`rv-strip-mv ${ply === 0 && !side ? "rv-strip-on" : ""}`} onClick={() => go(0)} aria-label="Start position" title="Start position" aria-current={(ply === 0 && !side) || undefined}>
                 <Icon name="start" />
               </button>
-              {linesAt.get(0)?.map(sideStrip)}
-              {game.moves.map((m, i) => {
-                const c = moves[i];
-                const selected = ply === i + 1 && !side;
-                const marked = c && COLOURED.includes(c.cls);
-                return (
-                  <Fragment key={m.ply}>
-                    <button
-                      data-ply={i + 1}
-                      className={`rv-strip-mv ${selected ? "rv-strip-on" : ""} ${marked ? "rv-cell-mark" : ""}`}
-                      style={marked ? { ["--cls-c" as string]: CLASS_INFO[c.cls].color } : undefined}
-                      onClick={() => go(i + 1)}
-                      aria-label={c ? `${moveName(m)}, ${CLASS_INFO[c.cls].label}` : moveName(m)}
-                      aria-current={selected || undefined}
-                    >
-                      {(m.color === "w" || i === 0) && <span className="rv-strip-num">{m.moveNumber}{m.color === "w" ? "." : "…"}</span>}
-                      {marked && <ClassIcon cls={c.cls} size={13} />}
-                      <span className="rv-san">{m.san}</span>
-                    </button>
-                    {linesAt.get(i + 1)?.map(sideStrip)}
-                  </Fragment>
-                );
-              })}
+              {sideLine?.from === 0 && variationStrip}
+              {game.moves.map((move, i) => (
+                <Fragment key={move.ply}>
+                  <StripMove move={move} classified={moves[i]} index={i}
+                    selected={!side && ply === i + 1} onPick={() => go(i + 1)} />
+                  {sideLine?.from === i + 1 && variationStrip}
+                </Fragment>
+              ))}
             </div>
           </div>
           <PlayerRow game={game} color={top} clock={clocks[top]} captures={captures[top]} active={turnAt === top} />
@@ -603,7 +579,10 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
         {showInvite && overview && <Invite />}
         {!overview && (
           <div className="rv-toolbar">
-            <button type="button" className="step-btn rv-icon" aria-label="Game overview" title="Game overview" onClick={() => setOverview(true)}>
+            <button type="button" className="step-btn rv-icon" aria-label="Game overview" title="Game overview" onClick={() => {
+              if (sideLine || line) go(ply);
+              setOverview(true);
+            }}>
               <Icon name="overview" />
             </button>
             {!line && (
@@ -641,12 +620,12 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
 
         {/* No card at the start position: there's no move to explain yet. */}
         {!overview && (ply > 0 || side) && (
-          <section className={`rv-card ${cm ? `rv-card-${cm.cls}` : ""}`} aria-live="polite" style={cm ? { ["--cls" as string]: CLASS_INFO[cm.cls].color } : undefined}>
+          <section className={`rv-card ${shown ? `rv-card-${shown.cls}` : ""}`} aria-live="polite" style={shown ? { ["--cls" as string]: CLASS_INFO[shown.cls].color } : undefined}>
             <SmoothHeight className="rv-card-body" keepHeight={reasoning?.status === "pending"}>
               {!shown || !story ? (
                 <>
                   <p className="eyebrow">
-                    {sideMove ? `${moveName(sideMove)} · your line` : gm ? moveName(gm) : ""}
+                    {sideMove ? moveName(sideMove) : gm ? moveName(gm) : ""}
                   </p>
                   <p className="rv-headline muted">{sideMove ? "Stockfish is analysing your move…" : "The engine hasn\u2019t reached this move yet…"}</p>
                 </>
@@ -657,7 +636,6 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
                     <div>
                       <span className="rv-cls">
                         {CLASS_INFO[shown.cls].label}
-                        {sideMove && <span className="rv-side-tag">your line</span>}
                       </span>
                       <h3 className="rv-move">{moveName(shown.move)}</h3>
                     </div>
