@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { LogoMark, Wordmark } from "./Logo";
+import { LANDINGS } from "@/lib/landing";
 
 /**
  * The loading screen: the logo animation on a full-screen veil. It stays up until the
@@ -136,6 +137,17 @@ export function showPageChange(change: () => void) {
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function PageVeil() {
+  const pathname = usePathname();
+  const [showIntro] = useState(() => LANDINGS.some(({ path }) => path === pathname));
+
+  useEffect(() => {
+    if (!showIntro) markBootLogoPlayed();
+  }, [showIntro]);
+
+  return showIntro ? <AnimatedVeil /> : null;
+}
+
+function AnimatedVeil() {
   const [phase, setPhase] = useState<Phase>("boot");
   const [playing, setPlaying] = useState(false);
   const [run, setRun] = useState(0);

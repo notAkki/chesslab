@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_THEME, THEME_BG, THEME_KEY, THEME_SCRIPT } from "./theme";
+import { BOARD_PALETTE_KEY, DEFAULT_THEME, THEME_BG, THEME_KEY, THEME_SCRIPT } from "./theme";
 import { FAQ } from "./faq";
 import { SITE_DESCRIPTION } from "./brand";
 
 /** Runs the pre-paint script against a minimal stand-in for the page. */
-function run(stored: string | null, throws = false) {
+function run(stored: string | null, throws = false, palette: string | null = null) {
   const attrs: Record<string, string> = {};
   const metas = [{ content: THEME_BG[DEFAULT_THEME] }].map((m) => ({ ...m, setAttribute: (_: string, v: string) => (m.content = v), m }));
   const localStorage = {
     getItem: (k: string) => {
       if (throws) throw new Error("blocked");
-      return k === THEME_KEY ? stored : null;
+      if (k === THEME_KEY) return stored;
+      return k === BOARD_PALETTE_KEY ? palette : null;
     },
   };
   const document = {
@@ -18,13 +19,13 @@ function run(stored: string | null, throws = false) {
     querySelectorAll: () => metas,
   };
   new Function("localStorage", "document", THEME_SCRIPT)(localStorage, document);
-  return { theme: attrs["data-theme"], metas: metas.map((x) => x.m.content) };
+  return { theme: attrs["data-theme"], palette: attrs["data-board-palette"], metas: metas.map((x) => x.m.content) };
 }
 
 describe("theme script", () => {
   it("applies a stored choice and the browser bar's colour before the first paint", () => {
-    expect(run("light")).toEqual({ theme: "light", metas: [THEME_BG.light] });
-    expect(run("dark")).toEqual({ theme: "dark", metas: [THEME_BG.dark] });
+    expect(run("light")).toMatchObject({ theme: "light", metas: [THEME_BG.light] });
+    expect(run("dark")).toMatchObject({ theme: "dark", metas: [THEME_BG.dark] });
   });
 
   it("keeps the light default without a valid stored choice", () => {
@@ -36,6 +37,11 @@ describe("theme script", () => {
 
   it("never breaks the page when storage is blocked", () => {
     expect(() => run(null, true)).not.toThrow();
+  });
+
+  it("applies a valid board palette independently of the page theme", () => {
+    expect(run(null, false, "walnut").palette).toBe("walnut");
+    expect(run("dark", false, "toString").palette).toBeUndefined();
   });
 });
 

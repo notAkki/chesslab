@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../Icon";
 import { evalBarShare, formatEval, type Evaluation } from "@/lib/engine/score";
 import { formatLine, type Variation, type NavAction } from "@/lib/variation";
 
@@ -35,16 +36,16 @@ export function VariationBar({ variation, ply, onNav, evals, title, onClose }: P
       <div className="varbar-row">
         <div className="stepper" role="group" aria-label="Step through the line">
           <button className="step-btn" onClick={() => onNav("first")} disabled={ply === 0} aria-label="Start of line">
-            ⏮
+            <Icon name="first" />
           </button>
           <button className="step-btn" onClick={() => onNav("prev")} disabled={ply === 0} aria-label="Previous move">
-            ◀
+            <Icon name="previous" />
           </button>
-          <button className="step-btn step-main" onClick={() => onNav("next")} disabled={ply === n} aria-label="Next move">
-            ▶
+          <button className="step-btn" onClick={() => onNav("next")} disabled={ply === n} aria-label="Next move">
+            <Icon name="next" />
           </button>
           <button className="step-btn" onClick={() => onNav("last")} disabled={ply === n} aria-label="End of line">
-            ⏭
+            <Icon name="last" />
           </button>
         </div>
         <ol className="moves">

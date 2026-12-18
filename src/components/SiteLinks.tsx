@@ -6,30 +6,11 @@ import { Logo } from "./Logo";
 
 /** The author's site. */
 export const AUTHOR_URL = "https://ayushman.rocks";
-/** Buy Me a Coffee page (slug "ayushmanc"). */
-export const SUPPORT_URL = "https://www.buymeacoffee.com/ayushmanc";
 
 export function SiteCredit({ className = "navlink" }: { className?: string }) {
   return (
     <a className={className} href={AUTHOR_URL} target="_blank" rel="noopener">
       Built by Ayushman
-    </a>
-  );
-}
-
-/**
- * The Buy Me a Coffee button, drawn here rather than by their script: the script
- * writes the button with document.writeln, which can't run after a page has loaded,
- * and it fetches fonts from Google. Same colours, emoji and wording as the official
- * button (yellow #FFDD00, black text, Arial, "buy me a cookie").
- */
-export function SupportButton() {
-  return (
-    <a className="bmc" href={SUPPORT_URL} target="_blank" rel="noopener" aria-label="Buy me a cookie (opens Buy Me a Coffee)">
-      <span className="bmc-emoji" aria-hidden>
-        🍪
-      </span>
-      <span className="bmc-text">buy me a cookie</span>
     </a>
   );
 }
@@ -66,9 +47,6 @@ export function SiteFooter() {
           </a>
           <a href={AUTHOR_URL} target="_blank" rel="noopener">
             Built by Ayushman
-          </a>
-          <a href={SUPPORT_URL} target="_blank" rel="noopener">
-            Buy me a cookie
           </a>
         </nav>
       </div>

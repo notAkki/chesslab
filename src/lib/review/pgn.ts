@@ -57,13 +57,14 @@ function readHeaders(pgn: string): Record<string, string> {
 /** Figurine notation's pieces as letters (a pawn has none). */
 const FIGURINES: Record<string, string> = { "♔": "K", "♚": "K", "♕": "Q", "♛": "Q", "♖": "R", "♜": "R", "♗": "B", "♝": "B", "♘": "N", "♞": "N" };
 
-/** Removes comments (keeping clocks), variations, NAGs and results: the bare main line. */
-export function mainLineTokens(pgn: string): { sans: string[]; clocks: (number | undefined)[] } {
+/** Reads the main line, keeping its clocks and result separate from the moves. */
+export function mainLineTokens(pgn: string): { sans: string[]; clocks: (number | undefined)[]; result?: string } {
   let body = pgn.replace(/^\s*\[[^\]]*\]\s*$/gm, " ");
   // Semicolon comments run to end of line.
   body = body.replace(/;[^\n]*/g, " ");
   const sans: string[] = [];
   const clocks: (number | undefined)[] = [];
+  let result: string | undefined;
   let depth = 0;
   let i = 0;
   while (i < body.length) {
@@ -96,7 +97,10 @@ export function mainLineTokens(pgn: string): { sans: string[]; clocks: (number |
     i = j;
     if (depth > 0) continue;
     if (/^\$\d+$/.test(tok)) continue; // NAG
-    if (/^(1[-–]0|0[-–]1|(1\/2|½)[-–](1\/2|½)|\*)$/.test(tok)) continue;
+    if (/^(1[-–]0|0[-–]1|(1\/2|½)[-–](1\/2|½)|\*)$/.test(tok)) {
+      result = tok.replaceAll("–", "-").replaceAll("½", "1/2");
+      continue;
+    }
     if (/^e\.?p\.?$/i.test(tok)) continue; // "exd6 e.p."
     // Move numbers ("12." "12..." "12…"), annotations, a doubled check sign, and figurines (♘f3).
     const san = tok
@@ -108,7 +112,7 @@ export function mainLineTokens(pgn: string): { sans: string[]; clocks: (number |
     if (!san || /^\d+\.*$/.test(san)) continue;
     sans.push(san);
   }
-  return { sans, clocks };
+  return { sans, clocks, result };
 }
 
 export class PgnError extends Error {}
@@ -123,7 +127,7 @@ export function parseGame(pgn: string): ParsedGame {
   } catch {
     throw new PgnError(`The game's starting FEN isn't valid: ${startFen}`);
   }
-  const { sans, clocks } = mainLineTokens(pgn);
+  const { sans, clocks, result } = mainLineTokens(pgn);
   if (!sans.length) throw new PgnError("No moves found. Paste a PGN or a move list like “1. e4 e5 2. Nf3”.");
   const moves: GameMove[] = [];
   for (let k = 0; k < sans.length; k++) {
@@ -161,7 +165,7 @@ export function parseGame(pgn: string): ParsedGame {
     black: headers.Black || "Black",
     whiteElo: headers.WhiteElo && headers.WhiteElo !== "?" ? headers.WhiteElo : undefined,
     blackElo: headers.BlackElo && headers.BlackElo !== "?" ? headers.BlackElo : undefined,
-    result: headers.Result || "*",
+    result: headers.Result || result || "*",
     opening: headers.Opening || undefined,
   };
 }

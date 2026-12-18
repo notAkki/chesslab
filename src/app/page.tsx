@@ -1,10 +1,9 @@
 import { JsonLd } from "@/components/JsonLd";
 import { Studio } from "@/components/Studio";
 import { EXTENSION_URL, SITE_ASCII, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOURCE_URL } from "@/lib/brand";
-import { FAQ } from "@/lib/faq";
-import { EXTENSION_APP, faqPage } from "@/lib/seo";
+import { EXTENSION_APP } from "@/lib/seo";
 
-/** What the site is, for search engines: the site, the app, its extension, and the questions answered on this page. */
+/** What the site is, for search engines: the site, the app, and its extension. */
 const STRUCTURED = {
   "@context": "https://schema.org",
   "@graph": [
@@ -42,7 +41,6 @@ const STRUCTURED = {
       sameAs: [SOURCE_URL, EXTENSION_URL],
     },
     EXTENSION_APP,
-    faqPage(FAQ, `${SITE_URL}/`),
   ],
 };
 
