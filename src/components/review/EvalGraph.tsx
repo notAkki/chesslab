@@ -1,11 +1,10 @@
 "use client";
 
 import { useRef } from "react";
-import { CLASS_INFO, expectedScore, type ClassifiedMove, type MoveClass, type PositionAnalysis } from "@/lib/review/classify";
+import { CLASS_INFO, KEY_MOMENT_CLASSES, expectedScore, type ClassifiedMove, type PositionAnalysis } from "@/lib/review/classify";
 
 const W = 600;
 const H = 110;
-const MARKED: MoveClass[] = ["brilliant", "great", "miss", "mistake", "blunder"];
 
 interface Props {
   positions: (PositionAnalysis | null)[];
@@ -92,7 +91,7 @@ export function EvalGraph({ positions, moves, ply, onPly }: Props) {
       </svg>
       <span className="egraph-cursor" style={{ left: `${(ply / n) * 100}%` }} aria-hidden />
       {moves.map((m, i) =>
-        MARKED.includes(m.cls) ? (
+        KEY_MOMENT_CLASSES.includes(m.cls) ? (
           <button
             key={i}
             className="egraph-dot"

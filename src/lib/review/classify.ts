@@ -38,6 +38,7 @@ export type MoveClass =
   | "forced";
 
 export const CLASS_ORDER: MoveClass[] = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder", "forced"];
+export const KEY_MOMENT_CLASSES: readonly MoveClass[] = ["brilliant", "great", "miss", "mistake", "blunder"];
 
 export const CLASS_INFO: Record<MoveClass, { label: string; symbol: string; color: string }> = {
   brilliant: { label: "Brilliant", symbol: "!!", color: "#1fc0a8" },

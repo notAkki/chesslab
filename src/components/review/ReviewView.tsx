@@ -19,7 +19,7 @@ import { placementFromFen } from "@/lib/chess/fen";
 import { other, type Color, type Square } from "@/lib/chess/types";
 import type { Evaluation } from "@/lib/engine/score";
 import { emptyMarks, type Marks } from "@/lib/facts/types";
-import { CLASS_INFO, CLASS_ORDER, type ClassifiedMove, type MoveClass, type PositionAnalysis } from "@/lib/review/classify";
+import { CLASS_INFO, CLASS_ORDER, KEY_MOMENT_CLASSES, type ClassifiedMove, type MoveClass, type PositionAnalysis } from "@/lib/review/classify";
 import { explainOpening, explainReviewMove } from "@/lib/review/explain";
 import { placeMoves, positionKey, stepSelection, type SideLine } from "@/lib/review/lines";
 import type { GameMove, ParsedGame } from "@/lib/review/pgn";
@@ -73,8 +73,8 @@ interface SideAt {
   ply: number;
 }
 
-const KEY_CLASSES: MoveClass[] = ["brilliant", "great", "miss", "blunder", "mistake"];
-const COLOURED: MoveClass[] = [...KEY_CLASSES, "inaccuracy"];
+const COLOURED: MoveClass[] = [...KEY_MOMENT_CLASSES, "inaccuracy"];
+const PLAYBACK_STEP_MS = 500;
 const TABLE: MoveClass[] = CLASS_ORDER.filter((c) => c !== "forced");
 
 const moveName = (m: { moveNumber: number; color: Color; san: string }) => `${m.moveNumber}${m.color === "w" ? "." : "…"}${m.san}`;
@@ -156,6 +156,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
   const [overview, setOverview] = useState(true);
   const [pickedPly, setPickedPly] = useState<number | null>(() => r.status === "done" ? 0 : null);
   const [previewPly, setPreviewPly] = useState(0);
+  const [playUntil, setPlayUntil] = useState<number | null>(null);
   const followingReview = pickedPly === null;
   const ply = pickedPly ?? (r.status === "done" ? n : previewPly);
   const resumeReview = (pickedPly ?? 0) > 0;
@@ -273,8 +274,9 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
   const reasoning = useMoveReasoning(shown, active && !overview && r.status === "done");
 
   const go = useCallback(
-    (p: number) => {
+    (p: number, keepPlaying = false) => {
       const next = Math.max(0, Math.min(n, p));
+      if (!keepPlaying) setPlayUntil(null);
       if (next > 0) setOverview(false);
       setPickedPly(next);
       setSide(null);
@@ -285,6 +287,15 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
     },
     [n],
   );
+
+  const nextKeyMoment = moves.find(move => move.move.ply > ply && KEY_MOMENT_CLASSES.includes(move.cls));
+  const playLabel = playUntil !== null ? "Pause playback" : nextKeyMoment ? "Play to next key moment" : "Play to end";
+  useEffect(() => {
+    if (!active || overview || playUntil === null || ply >= playUntil) return;
+    const next = ply + 1;
+    const timer = window.setTimeout(() => go(next, next < playUntil), PLAYBACK_STEP_MS);
+    return () => window.clearTimeout(timer);
+  }, [active, go, overview, playUntil, ply]);
 
   const navLine = useCallback((a: NavAction) => {
     setLine((l) => (l ? { ...l, ply: navigate(l.variation, l.ply, a) } : l));
@@ -297,6 +308,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
       const l = all.find((x) => x.id === id);
       if (!l) return;
       if (k <= 0) return go(l.from);
+      setPlayUntil(null);
       setOverview(false);
       setPickedPly(l.from);
       setSide({ id, ply: Math.min(k, l.moves.length) });
@@ -476,6 +488,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
   const playLine = (title: string, fen: string, pv: string[], e: Evaluation) => {
     const v = buildVariation(fen, pv, 16);
     if (!v.moves.length) return;
+    setPlayUntil(null);
     setLine({ title, variation: v, ply: 1, eval: e, anchor: anchorFor(fen) });
     setHover(null);
     setAnimKey((k) => k + 1);
@@ -581,6 +594,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
           <div className="rv-toolbar">
             <button type="button" className="step-btn rv-icon" aria-label="Game overview" title="Game overview" onClick={() => {
               if (sideLine || line) go(ply);
+              setPlayUntil(null);
               setOverview(true);
             }}>
               <Icon name="overview" />
@@ -593,6 +607,10 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
                 <button className="step-btn rv-icon" onClick={() => side ? step(-1) : go(ply - 1)} disabled={ply === 0 && !side} aria-label="Previous move" title="Previous move">
                   <Icon name="previous" />
                 </button>
+                <button type="button" className="step-btn rv-icon rv-icon-primary" onClick={() => setPlayUntil(playUntil === null ? nextKeyMoment?.move.ply ?? n : null)}
+                  disabled={playUntil === null && (!!side || r.status !== "done" || ply >= n)} aria-label={playLabel} title={playLabel}>
+                  <Icon name={playUntil === null ? "play" : "pause"} />
+                </button>
                 <button className="step-btn rv-icon" onClick={() => side ? step(1) : go(ply + 1)} disabled={side && sideLine ? side.ply >= sideLine.moves.length : ply === n} aria-label="Next move" title="Next move">
                   <Icon name="next" />
                 </button>
@@ -604,7 +622,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
             <button type="button" className="step-btn rv-icon" aria-label="Flip board" title="Flip board" onClick={() => onOrientation(other(orientation))}>
               <Icon name="flip" />
             </button>
-            <button type="button" className="step-btn rv-icon" aria-label="Deep analysis" title="Deep analysis" onClick={() => onDeep(boardFen)}>
+            <button type="button" className="step-btn rv-icon" aria-label="Deep analysis" title="Deep analysis" onClick={() => { setPlayUntil(null); onDeep(boardFen); }}>
               <Icon name="analysis" />
             </button>
           </div>
@@ -768,6 +786,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
             onPlay={(pv, upto) => {
               const v = buildVariation(boardFen, pv, 16);
               if (!v.moves.length) return;
+              setPlayUntil(null);
               setLine({ title: "Engine line", variation: v, ply: Math.min(upto, v.moves.length), eval: shownLines.find((l) => l.pv === pv)?.eval ?? { kind: "cp", cp: 0 }, anchor: anchorFor(boardFen) });
               setHover(null);
               setAnimKey((k) => k + 1);

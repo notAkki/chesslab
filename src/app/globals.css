@@ -7978,6 +7978,10 @@ a.btn {
   .rv-nav {
     gap: 3px;
   }
+
+  .rv-toolbar .rv-icon {
+    width: clamp(30px, calc((100vw - 42px) / 8), 40px);
+  }
 }
 
 /* Reviewed games (/games, /games/[slug]) */
