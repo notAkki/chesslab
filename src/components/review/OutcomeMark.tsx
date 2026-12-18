@@ -7,6 +7,15 @@ const glyphs = {
   time: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm1 3v4.6l3 2-1.1 1.7L11 12.6V7h2Z",
 } as const;
 
+export function DrawMark() {
+  return (
+    <svg className="cls-icon" width={28} height={28} viewBox="0 0 24 24" role="img" aria-label="Draw">
+      <circle cx="12" cy="12" r="11.5" fill="#626874" />
+      <text x="12" y="12" dominantBaseline="central" textAnchor="middle" fill="#fff" fontFamily="system-ui, sans-serif" fontSize="16" fontWeight="700">½</text>
+    </svg>
+  );
+}
+
 const labels = {
   winner: "Winner",
   checkmate: "Checkmated",

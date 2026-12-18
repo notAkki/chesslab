@@ -5571,10 +5571,21 @@ a.btn {
 }
 
 @media (min-width: 961px) and (min-height: 480px) {
+  .review {
+    padding-bottom: 0;
+  }
+
+  .rv-board-slot {
+    align-self: stretch;
+  }
+
   .rv-board {
-    position: fixed;
+    position: sticky;
     top: calc(var(--review-header-height) + var(--review-padding-top));
-    width: min(var(--review-rail-width, min(55vw, 760px)), max(220px, var(--review-board-width)));
+  }
+
+  .rv-desk {
+    padding-bottom: 48px;
   }
 }
 

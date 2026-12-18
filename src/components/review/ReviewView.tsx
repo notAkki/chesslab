@@ -5,7 +5,7 @@ import { EngineLines } from "../EngineLines";
 import { SmoothHeight } from "../SmoothHeight";
 import { PlayBoard } from "../PlayBoard";
 import { Icon } from "../Icon";
-import { OutcomeMark } from "./OutcomeMark";
+import { DrawMark, OutcomeMark } from "./OutcomeMark";
 import type { BoardStamp } from "../BoardStage";
 import { Invite } from "./Invite";
 import { kingSquare } from "@/lib/chess/board";
@@ -141,7 +141,6 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
   const [hover, setHover] = useState<Marks | null>(null);
   const [animKey, setAnimKey] = useState(0);
   const reviewRef = useRef<HTMLElement>(null);
-  const boardSlotRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const depthMenu = useRef<HTMLDetailsElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
@@ -325,20 +324,17 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
     return () => window.removeEventListener("keydown", onKey);
   }, [active, line, navLine, go, ply, n, side, sideLine, step, pick]);
 
-  // The left column reserves its grid track while the board stays fixed on desktop.
+  // Size the board against the actual header height, including when the window resizes.
   useEffect(() => {
     const review = reviewRef.current;
-    const slot = boardSlotRef.current;
     const header = review?.closest(".shell")?.querySelector(":scope > .topbar");
-    if (!active || !review || !slot || !header) return;
+    if (!active || !review || !header) return;
     const update = () => {
       review.style.setProperty("--review-header-height", `${header.getBoundingClientRect().height}px`);
-      review.style.setProperty("--review-rail-width", `${slot.getBoundingClientRect().width}px`);
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(header);
-    observer.observe(slot);
     return () => observer.disconnect();
   }, [active]);
 
@@ -532,14 +528,20 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
     if (loserSquare && outcome.reason) {
       outcomeStamps.push({ sq: loserSquare, key: "loser", node: <OutcomeMark kind={outcome.reason} /> });
     }
+  } else if (finalPosition && outcome?.kind === "draw") {
+    for (const color of ["w", "b"] as const) {
+      const king = kingSquare(placement, color);
+      if (king) outcomeStamps.push({ sq: king, key: `draw-${color}`, node: <DrawMark /> });
+    }
   }
   const endText = outcome?.kind === "draw" ? "Draw" : outcome?.kind === "win"
     ? `${winnerName} wins${outcome.reason === "time" ? " on time" : outcome.reason ? ` by ${outcome.reason}` : ""}`
     : null;
+  const overviewDetails = [outcome?.kind === "draw" ? null : game.result, opening, gameDate].filter(Boolean).join(" · ");
 
   const view = (
     <main className="review" ref={reviewRef}>
-      <div className="rv-board-slot" ref={boardSlotRef}>
+      <div className="rv-board-slot">
         <section className="board-col rv-board" aria-label="Board">
           {/* A single horizontal move list for the game and any side lines. */}
           <div className="rv-strip-frame">
@@ -676,11 +678,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
                   <h2 className="rv-title">
                     {game.white} <span className="muted">vs</span> {game.black}
                   </h2>
-                  <p className="rv-sub">
-                    <span className="mono">{outcome?.kind === "draw" ? "Draw" : game.result}</span>
-                    {opening && <> · {opening}</>}
-                    {gameDate && <> · {gameDate}</>}
-                  </p>
+                  {overviewDetails && <p className="rv-sub">{overviewDetails}</p>}
                 </div>
                 <div className="rv-overview-actions">
                   <button type="button" className="step-btn rv-icon" aria-label="Flip board" title="Flip board" onClick={() => onOrientation(other(orientation))}>
