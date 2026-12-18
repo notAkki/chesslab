@@ -2617,6 +2617,11 @@ textarea.input {
   border-color: var(--bone);
 }
 
+.step-btn > svg {
+  display: block;
+  margin: auto;
+}
+
 .step-btn:disabled {
   opacity: 0.3;
 }
@@ -5474,9 +5479,17 @@ a.btn {
 .bs-stamp {
   position: absolute;
   z-index: 5;
-  transform: translate(-62%, -38%);
+  transform: translate(var(--stamp-x, -62%), var(--stamp-y, -38%));
   filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.55));
   animation: stamp-in 0.45s var(--ease-snap) both;
+}
+
+.bs-stamp[data-edge-top] {
+  --stamp-y: 3px;
+}
+
+.bs-stamp[data-edge-right] {
+  --stamp-x: calc(-100% - 3px);
 }
 
 .bs-stamp .cls-icon {
@@ -5493,6 +5506,8 @@ a.btn {
 }
 
 .review {
+  --review-eval-width: 32px;
+  --review-board-gap: 12px;
   max-width: 1560px;
   width: 100%;
   margin: 0 auto;
@@ -5504,15 +5519,18 @@ a.btn {
   align-items: start;
 }
 
-.review > * {
+.review > .rv-desk {
   animation: rise 0.7s var(--ease-out) both;
 }
 
-.review > :nth-child(2) {
-  animation-delay: 0.08s;
+
+.rv-board-slot {
+  grid-area: board;
+  min-width: 0;
 }
 
 .rv-board {
+  position: static;
   display: grid;
   gap: 8px;
   justify-items: center;
@@ -5523,60 +5541,177 @@ a.btn {
   min-width: 280px;
 }
 
-@media (min-width: 961px) and (min-height: 720px) {
+@media (min-width: 961px) {
+  .review {
+    --review-header-height: 64px;
+    --review-strip-height: 40px;
+    --review-player-height: 42px;
+    --review-board-row-gap: 8px;
+    --review-padding-top: 18px;
+    --review-bottom-space: 12px;
+    --review-chrome-height: calc(var(--review-header-height) +
+      var(--review-strip-height) + 2 * var(--review-player-height) + 3 * var(--review-board-row-gap) +
+      var(--review-padding-top) + var(--review-bottom-space));
+    --review-board-width: calc(100dvh - var(--review-chrome-height) +
+      var(--review-eval-width) + var(--review-board-gap));
+    grid-template-columns: min(57%, 760px, max(220px, var(--review-board-width))) minmax(0, 1fr);
+    padding-top: var(--review-padding-top);
+    min-height: calc(100dvh - var(--review-header-height));
+  }
+
   .rv-board {
-    position: sticky;
-    top: 76px;
+    gap: var(--review-board-row-gap);
+    justify-items: stretch;
+  }
+
+  .rv-board > * {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 961px) and (min-height: 480px) {
+  .rv-board {
+    position: fixed;
+    top: calc(var(--review-header-height) + var(--review-padding-top));
+    width: min(var(--review-rail-width, min(55vw, 760px)), max(220px, var(--review-board-width)));
+  }
+}
+
+.rv-board > .board-wrap {
+  gap: var(--review-board-gap);
+}
+
+.rv-board .vbar {
+  width: var(--review-eval-width);
+}
+
+@media (max-width: 560px) {
+  .review {
+    --review-eval-width: 26px;
   }
 }
 
 .rv-player {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 4px 2px;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+  padding-inline-start: calc(var(--review-eval-width) + var(--review-board-gap));
   font-size: 14px;
+}
+
+.rv-player-info {
   min-width: 0;
 }
 
-.rv-player b {
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.rv-player-name {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
   white-space: nowrap;
 }
 
-.rv-player-on b {
-  color: rgb(var(--gold));
+.rv-player b {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.rv-player-acc {
-  margin-left: auto;
-  font-size: 12px;
-  padding: 2px 8px;
+.rv-captures {
+  display: flex;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.rv-captured-piece {
+  flex: none;
+}
+
+.rv-captured-piece img {
+  display: block;
+}
+
+.rv-captured-piece + .rv-captured-piece {
+  margin-inline-start: -6px;
+}
+
+.rv-captures .rv-captured-inverted,
+:root[data-theme="dark"] .rv-captures .rv-captured-black {
+  display: none;
+}
+
+:root[data-theme="dark"] .rv-captures .rv-captured-inverted {
+  display: block;
+  filter: invert(1) brightness(.72);
+}
+
+.rv-clock {
+  flex: none;
+  min-width: 64px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--slab-3);
+  background: var(--slab-2);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
 }
 
+.rv-player-on .rv-clock {
+  border-color: var(--line-2);
+  background: var(--bone);
+  color: var(--night);
+}
+
+.rv-toolbar,
+.rv-overview-actions,
 .rv-nav {
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
-.rv-nav .step-btn {
-  width: 48px;
-  height: 40px;
-  font-size: 13px;
+.rv-toolbar {
+  flex-wrap: wrap;
+  padding: 2px 0;
 }
 
-.rv-nav .step-main {
-  width: 64px;
+.rv-toolbar > .rv-nav {
+  margin-inline: auto;
 }
 
-.rv-nav .btn {
-  margin-left: 10px;
+.rv-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: var(--bone-2);
+}
+
+.rv-icon:hover:not(:disabled) {
+  background: var(--slab-3);
+  color: var(--bone);
+}
+
+.rv-icon-primary,
+.rv-icon-primary:hover:not(:disabled) {
+  background: var(--bone);
+  border-color: var(--bone);
+  color: var(--night);
+}
+
+.rv-icon-primary:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.rv-desk > .varbar {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
 }
 
 .egraph {
@@ -5644,41 +5779,26 @@ a.btn {
 
 .rv-desk {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-content: start;
   min-width: 0;
 }
 
 .rv-card,
-.rv-moments,
 .rv-opening,
-.rv-moves,
-.rv-deep,
-.rv-details {
+.rv-table {
   padding: 16px;
   border-radius: 18px;
   background: var(--slab);
   border: 1px solid var(--line);
 }
 
-.rv-details {
-  padding: 0;
-}
-
-.rv-details > summary {
-  padding: 12px 16px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.rv-details[open] > summary {
-  border-bottom: 1px solid var(--line);
-}
-
 .rv-head {
   display: grid;
   gap: 10px;
-  padding: 16px;
+  padding: 4px 4px 8px;
+  margin-bottom: 6px;
 }
 
 .rv-title {
@@ -5721,62 +5841,141 @@ a.btn {
   background: linear-gradient(90deg, rgb(var(--sky)), rgb(var(--violet)));
 }
 
-/* The game's names and facts, with the share button beside them once the review is done. What
-   follows a made link (or an error) takes lines of its own under them. */
 .rv-head-top {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px 14px;
+  justify-content: space-between;
+  gap: 8px 12px;
 }
 
 .rv-head-game {
-  flex: 1 1 200px;
+  flex: 1 1 170px;
   min-width: 0;
+}
+
+.rv-overview-actions {
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .rv-depth {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+  position: relative;
 }
 
-/* The site's segmented control (.tabs), a size down: the depth is a setting, not a headline. */
-.rv-depth .tabs {
+.rv-depth summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.rv-depth summary::-webkit-details-marker {
+  display: none;
+}
+
+.rv-depth-menu {
+  z-index: 6;
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 0;
+  display: grid;
   gap: 2px;
-  padding: 3px;
-  border-radius: 10px;
+  min-width: 150px;
+  padding: 4px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--slab);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.22);
 }
 
-.rv-depth .tab {
-  flex: none;
-  padding: 5px 10px;
-  border-radius: 7px;
-  font-size: 12.5px;
+.rv-depth[open] .rv-depth-menu {
+  animation: rv-depth-enter 140ms var(--ease-out) both;
 }
 
-.rv-depth-n {
-  margin-left: 3px;
-  font-weight: 500;
+@keyframes rv-depth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(.98);
+  }
+}
+
+.rv-depth-option {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--bone);
+  text-align: left;
+  font-size: 13px;
+  transition: background-color 100ms ease;
+}
+
+.rv-depth-option:hover,
+.rv-depth-option:focus-visible {
+  background: var(--slab-3);
+}
+
+.rv-depth-check svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.rv-depth-value {
   color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }
 
-.rv-share {
-  display: contents;
+.rv-share-button {
+  position: relative;
 }
 
-.rv-share > .btn {
-  flex: none;
+.rv-share-button:disabled {
+  opacity: 1;
 }
 
-.rv-share a {
-  color: inherit;
+.rv-share-glyph {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  filter: blur(3px);
+  transform: scale(.88);
+  transition: opacity 150ms ease, filter 150ms ease, transform 150ms ease;
 }
 
-.rv-share-note,
-.rv-share-error {
+.rv-share-glyph[data-visible="true"] {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1);
+}
+
+.rv-share-spinner[data-visible="true"] svg {
+  animation: rv-share-spin 700ms linear infinite;
+}
+
+@keyframes rv-share-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-depth[open] .rv-depth-menu,
+  .rv-share-spinner[data-visible="true"] svg {
+    animation: none;
+  }
+
+  .rv-share-glyph,
+  .rv-depth-option {
+    transition: none;
+  }
+}
+
+.rv-share-feedback {
+  order: 1;
   flex-basis: 100%;
 }
 
@@ -5784,17 +5983,7 @@ a.btn {
   color: rgb(var(--red));
 }
 
-.rv-share-to {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
 
-.rv-share-to a.chip {
-  text-decoration: none;
-}
 
 /* On a shared or published review: the visitor's own games, one username away. */
 .invite {
@@ -5817,6 +6006,15 @@ a.btn {
 .invite form {
   display: flex;
   gap: 6px;
+}
+
+.rv-desk > .invite form {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rv-desk > .invite {
+  padding-inline: 8px;
 }
 
 .invite .input {
@@ -5939,18 +6137,6 @@ a.btn {
   background: var(--slab-2);
 }
 
-.rv-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.rv-deep {
-  display: grid;
-  gap: 12px;
-}
-
 .wip-note {
   display: flex;
   flex-wrap: wrap;
@@ -5973,36 +6159,7 @@ a.btn {
   white-space: nowrap;
 }
 
-.rv-moments {
-  display: grid;
-  gap: 8px;
-}
-
-.rv-moment-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.rv-moment {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 9px 4px 5px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
-  background: var(--night-2);
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
-.rv-moment:hover,
-.rv-moment-on {
-  border-color: rgb(var(--gold));
-}
-
 .rv-table {
-  padding: 0 16px 16px;
   display: grid;
   gap: 2px;
   padding: 10px 12px;
@@ -6026,11 +6183,36 @@ a.btn {
   padding: 0 4px 4px;
 }
 
-.rv-table-head span {
-  max-width: 50%;
+.rv-table-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 48%;
+}
+
+.rv-table-player b {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.rv-table-winner {
+  color: var(--bone);
+}
+
+.rv-table-winner .cls-icon {
+  transform: translateY(-1px);
+}
+
+.rv-end-result {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--slab-2);
+  color: var(--bone);
+  font-size: 13px;
+  font-weight: 650;
 }
 
 /* Accuracy and performance: the scorecard's first rows, above a hairline, in the counts' columns. */
@@ -6105,33 +6287,97 @@ a.btn {
   opacity: 0.6;
 }
 
-.rv-moves {
-  max-height: 340px;
-  overflow-y: auto;
-  padding: 8px;
+.rv-strip-frame {
   position: relative;
-  scrollbar-width: thin;
+  min-width: 0;
 }
 
-.rv-row {
-  display: grid;
-  grid-template-columns: 38px 1fr 1fr;
-  gap: 2px;
+.rv-strip-frame::before,
+.rv-strip-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  width: 22px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .16s ease;
+}
+
+.rv-strip-frame::before {
+  left: 0;
+  background: linear-gradient(to right, var(--night), transparent);
+}
+
+.rv-strip-frame::after {
+  right: 0;
+  background: linear-gradient(to left, var(--night), transparent);
+}
+
+.rv-strip-frame[data-overflow-start]::before,
+.rv-strip-frame[data-overflow-end]::after {
+  opacity: 1;
+}
+
+.rv-strip {
+  display: flex;
   align-items: center;
+  gap: 3px;
+  min-height: 40px;
+  padding: 2px 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
-.rv-row-group:nth-child(even) > .rv-row {
-  background: rgb(255 255 255 / 0.02);
+.rv-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.rv-strip-mv {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
   border-radius: 8px;
+  background: none;
+  color: var(--bone-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-/* Side lines: the player's own moves, under the game move they replace. */
+.rv-strip-mv:hover {
+  background: var(--slab-3);
+}
+
+.rv-strip-num {
+  color: var(--dim);
+  font-weight: 500;
+}
+
+.rv-strip-on,
+.rv-strip-on:hover {
+  background: var(--slab-3);
+  color: var(--bone);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.rv-strip-on .rv-strip-num {
+  color: inherit;
+}
+
+/* Side lines are grouped inline at the position they branch from. */
 .rv-side {
   display: flex;
-  align-items: flex-start;
+  flex: none;
+  align-items: center;
   gap: 4px;
-  margin: 2px 0 6px 38px;
-  padding: 3px 3px 3px 8px;
+  margin: 0 3px;
+  padding: 0 3px 0 5px;
   border-left: 2px solid rgb(var(--brand) / 0.6);
   background: rgb(var(--brand) / 0.05);
   border-radius: 0 8px 8px 0;
@@ -6139,10 +6385,8 @@ a.btn {
 
 .rv-side-moves {
   display: flex;
-  flex-wrap: wrap;
-  gap: 1px 2px;
-  flex: 1;
-  min-width: 0;
+  gap: 2px;
+  white-space: nowrap;
 }
 
 .rv-side-move {
@@ -6202,46 +6446,10 @@ a.btn {
   content: "· ";
 }
 
-.rv-num {
-  font-size: 11.5px;
-  color: var(--dim);
-  text-align: right;
-  padding-right: 6px;
-}
-
-.rv-cell,
-.rv-start {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border: 0;
-  background: none;
-  padding: 5px 8px;
-  border-radius: 8px;
-  text-align: left;
-  font-size: 13.5px;
-  font-weight: 600;
-  min-width: 0;
-}
-
-.rv-cell:hover,
-.rv-start:hover {
-  background: var(--slab-3);
-}
-
 .rv-cell-on,
 .rv-cell-on:hover {
   background: rgb(var(--gold) / 0.16);
   box-shadow: inset 0 0 0 1px rgb(var(--gold) / 0.7);
-}
-
-.rv-cell-empty {
-  color: var(--dim-2);
-  cursor: default;
-}
-
-.rv-cell-wait {
-  color: var(--dim);
 }
 
 .rv-wait-dot {
@@ -6261,20 +6469,6 @@ a.btn {
 
 .rv-cell-mark .rv-san {
   color: color-mix(in srgb, var(--cls-c) var(--tint), var(--bone));
-}
-
-.rv-start {
-  width: 100%;
-  color: var(--dim);
-  font-size: 12px;
-  font-family: var(--font-mono);
-}
-
-.rv-result {
-  text-align: center;
-  margin: 8px 0 2px;
-  color: var(--dim);
-  font-size: 12px;
 }
 
 /* Import */
@@ -6401,12 +6595,6 @@ a.btn {
 
 
 
-@media (max-width: 1180px) {
-  .review {
-    grid-template-columns: minmax(0, 1fr) minmax(360px, 430px);
-  }
-}
-
 @media (max-width: 960px) {
   .review {
     grid-template-columns: minmax(0, 1fr);
@@ -6418,15 +6606,6 @@ a.btn {
     min-width: 0;
   }
 
-  .rv-moves {
-    max-height: 260px;
-  }
-}
-
-@media (max-width: 560px) {
-  .rv-nav .step-btn {
-    width: 42px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7727,8 +7906,7 @@ a.btn {
     padding-block: 8px;
   }
 
-  .chip-sm,
-  .rv-moment {
+  .chip-sm {
     min-height: 34px;
   }
 
@@ -7809,210 +7987,58 @@ a.btn {
   }
 }
 
-/* Game review on phones. The board, then what the move did, with the controls in a dock at the
-   bottom of the screen, in reach of the thumb. Both columns' panels share one column
-   (display: contents) and are ordered by what matters while stepping through a game; a strip
-   of moves above the board shows where you are. */
-.rv-strip,
-.rv-dock-progress {
-  display: none;
-}
-
+/* Keep the review controls directly below the board on phones. */
 @media (max-width: 760px) {
   .topbar-app {
     position: static;
   }
 
   .review {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 4px 10px calc(92px + env(safe-area-inset-bottom));
+    display: block;
+    padding: 4px 10px 24px;
   }
 
-  .rv-board,
-  .rv-desk {
-    display: contents;
+  .rv-board {
+    margin-bottom: 10px;
   }
 
-  .rv-board > *,
-  .rv-desk > * {
+  .rv-board > * {
     width: 100%;
     min-width: 0;
-  }
-
-  .rv-strip {
-    order: 0;
-    display: flex;
-    gap: 2px;
-    margin: 0 -10px;
-    padding: 2px 10px 4px;
-    width: auto;
-    overflow-x: auto;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
-    mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
-  }
-
-  .rv-strip::-webkit-scrollbar {
-    display: none;
-  }
-
-  .rv-strip-mv {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 34px;
-    padding: 0 8px;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--bone-2);
-    white-space: nowrap;
-  }
-
-  .rv-strip-num {
-    color: var(--dim);
-    font-weight: 500;
-  }
-
-  .rv-strip-on {
-    background: var(--bone);
-    color: var(--night);
-  }
-
-  .rv-strip-on .rv-strip-num {
-    color: inherit;
-  }
-
-  .rv-board > .rv-player:nth-child(2) {
-    order: 1;
   }
 
   .rv-board > .board-wrap {
-    order: 2;
-    scroll-margin-top: 40px;
+    scroll-margin-top: 12px;
   }
 
-  .rv-board > .rv-player:nth-child(4) {
-    order: 3;
-  }
-
-  .rv-card {
-    order: 4;
-  }
-
-  .rv-moments {
-    order: 5;
-    min-width: 0;
-  }
-
-  .rv-moment-row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    padding: 4px;
-    margin: -4px;
-  }
-
-  .rv-moment {
-    flex: none;
-    min-height: 36px;
-  }
-
-  .rv-progress,
-  .rv-desk > .notice-error {
-    order: 6;
-  }
-
-  .elines {
-    order: 7;
-  }
-
-  .egraph {
-    order: 8;
-  }
-
-  .rv-details {
-    order: 9;
-  }
-
-  .rv-moves {
-    order: 10;
-  }
-
-  .rv-opening {
-    order: 11;
-  }
-
-  .rv-deep {
-    order: 12;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .rv-strip,
-    .rv-moment-row {
-      scroll-behavior: smooth;
-    }
-  }
-
-  .rv-board > .rv-dock {
-    position: fixed;
-    z-index: 30;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: auto;
-    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  .rv-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
     background: var(--night);
-    border-top: 1px solid var(--line);
-    box-shadow: 0 -12px 24px -12px rgb(0 0 0 / 0.35);
   }
 
-  .rv-dock .rv-nav {
-    gap: 6px;
+  .rv-icon {
+    width: 40px;
+    height: 44px;
   }
 
-  .rv-dock .rv-nav .step-btn {
-    flex: 1;
-    max-width: 76px;
-    height: 46px;
-    font-size: 15px;
+  .rv-desk > .egraph {
+    height: 68px;
   }
+}
 
-  .rv-dock .rv-nav .btn {
-    height: 46px;
-    margin-left: 2px;
+@media (prefers-reduced-motion: reduce) {
+  .rv-strip-frame::before,
+  .rv-strip-frame::after {
+    transition: none;
   }
+}
 
-  .rv-dock .varbar {
-    width: 100%;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-
-  .rv-dock-progress {
-    display: block;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: -1px;
-    height: 2px;
-    background: var(--line);
-  }
-
-  .rv-dock-progress span {
-    display: block;
-    height: 100%;
-    background: rgb(var(--brand));
-    transition: width 0.4s var(--ease-out);
+@media (max-width: 380px) {
+  .rv-toolbar,
+  .rv-nav {
+    gap: 3px;
   }
 }
 

@@ -6,6 +6,8 @@ import { pieceToChar } from "@/lib/chess/fen";
 import type { Color, Placement, Square } from "@/lib/chess/types";
 import type { ArrowMark, IconName, LinkMark, Marks } from "@/lib/facts/types";
 
+export interface BoardStamp { sq: Square; node: ReactNode; key: string }
+
 export interface BoardStageProps {
   placement: Placement;
   orientation: Color;
@@ -25,7 +27,8 @@ export interface BoardStageProps {
   dimPieces?: boolean;
   className?: string;
   /** An icon pinned to a square's top-right corner (e.g. a move-classification badge). */
-  stamp?: { sq: Square; node: ReactNode; key: string } | null;
+  stamp?: BoardStamp | null;
+  outcomeStamps?: BoardStamp[];
   /** Don't draw the piece on this square (it's being dragged). */
   hide?: Square | null;
   /** Squares whose piece can be dragged: a touch there drags it instead of scrolling the page. */
@@ -222,11 +225,21 @@ function BoardStageImpl(props: BoardStageProps) {
             {b.text}
           </span>
         ))}
-        {props.stamp && (
-          <span key={`stamp-${props.stamp.key}`} className="bs-stamp" style={{ left: `${(col(props.stamp.sq, o) + 1) * 12.5}%`, top: `${row(props.stamp.sq, o) * 12.5}%` }}>
-            {props.stamp.node}
-          </span>
-        )}
+        {[...(props.stamp ? [props.stamp] : []), ...(props.outcomeStamps ?? [])].map((stamp) => {
+          const column = col(stamp.sq, o);
+          const rank = row(stamp.sq, o);
+          return (
+            <span
+              key={`stamp-${stamp.key}`}
+              className="bs-stamp"
+              data-edge-top={rank === 0 || undefined}
+              data-edge-right={column === 7 || undefined}
+              style={{ left: `${(column + 1) * 12.5}%`, top: `${rank * 12.5}%` }}
+            >
+              {stamp.node}
+            </span>
+          );
+        })}
         {uncertain?.map((sq) => (
           <span key={`u-${sq}`} className="bs-unsure" style={{ left: `${col(sq, o) * 12.5}%`, top: `${row(sq, o) * 12.5}%` }}>
             <b>?</b>

@@ -24,7 +24,6 @@ import workspaceStyles from "./home/Workspace.module.css";
 import { SetupView } from "./setup/SetupView";
 import { AnalysisView } from "./analysis/AnalysisView";
 import { ReviewView } from "./review/ReviewView";
-import { Invite } from "./review/Invite";
 
 type Stage = "home" | "setup" | "analysis" | "review";
 
@@ -357,8 +356,6 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
         </nav>
       </header>
 
-      {given && stage === "review" && <Invite />}
-
       {stage === "home" && (
         <Home
           onHero={setAtHero}
@@ -411,6 +408,7 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
             onDone={keepDone}
             onReviewed={onReviewed}
             active={stage === "review"}
+            showInvite={!!given}
             depth={game.depth}
             finished={game.finished}
           />

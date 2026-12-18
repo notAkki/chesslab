@@ -1,0 +1,25 @@
+import {
+  ArrowDownUp, Check, ChevronLeft, ChevronRight, ClipboardList, Grid3X3, Link,
+  LoaderCircle, Microscope, Play, Settings, SkipBack, SkipForward,
+} from "lucide-react";
+
+const icons = {
+  first: SkipBack,
+  previous: ChevronLeft,
+  next: ChevronRight,
+  last: SkipForward,
+  play: Play,
+  overview: ClipboardList,
+  start: Grid3X3,
+  flip: ArrowDownUp,
+  analysis: Microscope,
+  settings: Settings,
+  share: Link,
+  loading: LoaderCircle,
+  check: Check,
+} as const;
+
+export function Icon({ name }: { name: keyof typeof icons }) {
+  const Glyph = icons[name];
+  return <Glyph size={17} strokeWidth={2} aria-hidden="true" />;
+}

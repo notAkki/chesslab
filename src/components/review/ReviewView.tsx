@@ -1,9 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EngineLines } from "../EngineLines";
 import { SmoothHeight } from "../SmoothHeight";
 import { PlayBoard } from "../PlayBoard";
+import { Icon } from "../Icon";
+import { OutcomeMark } from "./OutcomeMark";
+import type { BoardStamp } from "../BoardStage";
+import { Invite } from "./Invite";
+import { kingSquare } from "@/lib/chess/board";
+import { gameOutcome } from "@/lib/review/gameOutcome";
+import { PlayerRow } from "./PlayerRow";
+import { playerState } from "./playerState";
 import { useLiveLines } from "../useLiveLines";
 import { EvalBar, EvalChip } from "../analysis/bits";
 import { VariationBar } from "../analysis/VariationBar";
@@ -38,6 +46,7 @@ interface Props {
   onDeep: (fen: string) => void;
   /** False while the review is kept alive behind another screen (no keyboard handling). */
   active: boolean;
+  showInvite?: boolean;
   /** The search depth to start at (a link from the extension carries its own); else the default. */
   depth?: number;
   /** A review the extension already ran: shown at once instead of searching again. */
@@ -77,19 +86,6 @@ const cacheFor = (caches: Map<number, ClassifyCache>, id: number): ClassifyCache
   return c;
 };
 
-function PlayerRow({ game, color, accuracy, active }: { game: ParsedGame; color: Color; accuracy: number | null | undefined; active: boolean }) {
-  const name = color === "w" ? game.white : game.black;
-  const elo = color === "w" ? game.whiteElo : game.blackElo;
-  return (
-    <div className={`rv-player ${active ? "rv-player-on" : ""}`}>
-      <span className={`side-dot side-${color}`} aria-hidden />
-      <b>{name}</b>
-      {elo && <span className="muted mono">{elo}</span>}
-      {accuracy != null && <span className="rv-player-acc mono">{accuracy.toFixed(1)}</span>}
-    </div>
-  );
-}
-
 const ACCURACY_NOTE = "Average accuracy per move, on Chess.com's scale (fitted on real Chess.com reviews; usually within about 3–4 points)";
 const PERFORMANCE_NOTE = "Performance rating: this game's accuracy against what players of this rating usually manage, in rating points. An estimate from one game.";
 
@@ -126,12 +122,17 @@ function ScoreRows({ accuracy, performance }: { accuracy: Record<Color, number |
   );
 }
 
-export function ReviewView({ game, orientation, onOrientation, onDeep, active, depth, finished, onDone, onReviewed }: Props) {
+export function ReviewView({ game, orientation, onOrientation, onDeep, active, showInvite, depth, finished, onDone, onReviewed }: Props) {
   const [depthIdx, setDepthIdx] = useState(() => depthIndex(depth));
   const [run, setRun] = useState(0);
   const r = useReview(game, REVIEW_DEPTHS[depthIdx].depth, run, finished);
   const n = game.moves.length;
-  const [ply, setPly] = useState(0);
+  const [overview, setOverview] = useState(true);
+  const [pickedPly, setPickedPly] = useState<number | null>(() => r.status === "done" ? 0 : null);
+  const [previewPly, setPreviewPly] = useState(0);
+  const followingReview = pickedPly === null;
+  const ply = pickedPly ?? (r.status === "done" ? n : previewPly);
+  const resumeReview = (pickedPly ?? 0) > 0;
   const [line, setLine] = useState<LineView | null>(null);
   // Side lines: moves played on the board instead of the game's, analysed and labelled like the game.
   const [lines, setLines] = useState<SideLine[]>([]);
@@ -139,10 +140,22 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
   const nextId = useRef(1);
   const [hover, setHover] = useState<Marks | null>(null);
   const [animKey, setAnimKey] = useState(0);
+  const reviewRef = useRef<HTMLElement>(null);
+  const boardSlotRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
+  const depthMenu = useRef<HTMLDetailsElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
-  const momentsRef = useRef<HTMLDivElement>(null);
+
+  // Workers can finish positions out of order. Replay only the analysed prefix,
+  // one move at a time, and leave the board at the end once Stockfish is done.
+  const firstPending = r.positions.findIndex(position => position === null);
+  const replayLimit = firstPending < 0 ? n : Math.max(0, firstPending - 1);
+  const canAdvancePreview = active && followingReview && r.status !== "done" && r.status !== "error" && previewPly < replayLimit;
+  useEffect(() => {
+    if (!canAdvancePreview) return;
+    const timer = window.setTimeout(() => setPreviewPly(p => p + 1), 140);
+    return () => window.clearTimeout(timer);
+  }, [canAdvancePreview, previewPly]);
 
   const moves = r.review.moves;
   const cm: ClassifiedMove | undefined = ply > 0 ? moves[ply - 1] : undefined;
@@ -232,12 +245,13 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
   const shownPrev = sideLine && side ? (side.ply > 1 ? sideLabels[side.ply - 2] : moves[sideLine.from - 1]) : moves[ply - 2];
   const story = useMemo(() => (shown ? explainReviewMove(shown, shownPrev) : null), [shown, shownPrev]);
   // The deeper explanation waits until the review has finished, so it doesn't slow the engines down.
-  const reasoning = useMoveReasoning(shown, active && r.status === "done");
+  const reasoning = useMoveReasoning(shown, active && !overview && r.status === "done");
 
   const go = useCallback(
     (p: number) => {
       const next = Math.max(0, Math.min(n, p));
-      setPly(next);
+      if (next > 0) setOverview(false);
+      setPickedPly(next);
       setSide(null);
       setLine(null);
       setHover(null);
@@ -257,7 +271,8 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
       const l = all.find((x) => x.id === id);
       if (!l) return;
       if (k <= 0) return go(l.from);
-      setPly(l.from);
+      setOverview(false);
+      setPickedPly(l.from);
       setSide({ id, ply: Math.min(k, l.moves.length) });
       setLine(null);
       setHover(null);
@@ -286,7 +301,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
-      if (e.target instanceof Element && e.target.closest("input, textarea, select, dialog, [contenteditable=true]")) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, dialog, .rv-depth, [contenteditable=true]")) return;
       if (line) {
         if (e.key === "ArrowRight") navLine("next");
         else if (e.key === "ArrowLeft") navLine("prev");
@@ -310,31 +325,51 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
     return () => window.removeEventListener("keydown", onKey);
   }, [active, line, navLine, go, ply, n, side, sideLine, step, pick]);
 
-  // Keep the selected move visible in the move list without scrolling the page.
+  // The left column reserves its grid track while the board stays fixed on desktop.
   useEffect(() => {
-    const box = listRef.current;
-    const el = box?.querySelector<HTMLElement>(side ? `[data-side="${side.id}-${side.ply}"]` : `[data-ply="${ply}"]`);
-    if (!box || !el) return;
-    const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
-    if (top < box.scrollTop + 8) box.scrollTop = top - 8;
-    else if (top + el.offsetHeight > box.scrollTop + box.clientHeight - 8) box.scrollTop = top + el.offsetHeight - box.clientHeight + 8;
+    const review = reviewRef.current;
+    const slot = boardSlotRef.current;
+    const header = review?.closest(".shell")?.querySelector(":scope > .topbar");
+    if (!active || !review || !slot || !header) return;
+    const update = () => {
+      review.style.setProperty("--review-header-height", `${header.getBoundingClientRect().height}px`);
+      review.style.setProperty("--review-rail-width", `${slot.getBoundingClientRect().width}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    observer.observe(slot);
+    return () => observer.disconnect();
+  }, [active]);
+
+  // Keep the selected game or side-line move visible without moving the board.
+  useEffect(() => {
+    const strip = stripRef.current;
+    const selector = side ? `[data-side="${side.id}-${side.ply}"]` : `[data-ply="${ply}"]`;
+    const item = strip?.querySelector<HTMLElement>(selector);
+    if (!strip || !item || strip.scrollWidth <= strip.clientWidth) return;
+    const offset = item.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+    strip.scrollTo({ left: strip.scrollLeft + offset - (strip.clientWidth - item.offsetWidth) / 2 });
   }, [ply, side]);
 
-  const selectedMoment = cm && KEY_CLASSES.includes(cm.cls) ? ply : null;
-
-  // Keep the selected move in view when stepping through either horizontal strip.
   useEffect(() => {
-    const center = (strip: HTMLDivElement | null, move: number) => {
-      if (!strip || !strip.clientWidth || strip.scrollWidth <= strip.clientWidth) return;
-      const item = strip.querySelector<HTMLElement>(`[data-ply="${move}"]`);
-      if (!item) return;
-      const offset = item.getBoundingClientRect().left - strip.getBoundingClientRect().left;
-      strip.scrollTo({ left: strip.scrollLeft + offset - (strip.clientWidth - item.offsetWidth) / 2 });
+    const strip = stripRef.current;
+    const frame = strip?.parentElement;
+    if (!strip || !frame) return;
+    const update = () => {
+      frame.toggleAttribute("data-overflow-start", strip.scrollLeft > 2);
+      frame.toggleAttribute("data-overflow-end", strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2);
     };
-
-    center(stripRef.current, ply);
-    if (selectedMoment !== null) center(momentsRef.current, selectedMoment);
-  }, [ply, selectedMoment]);
+    update();
+    strip.addEventListener("scroll", update, { passive: true });
+    const resize = new ResizeObserver(update);
+    resize.observe(strip);
+    for (const move of strip.children) resize.observe(move);
+    return () => {
+      strip.removeEventListener("scroll", update);
+      resize.disconnect();
+    };
+  }, [lines]);
 
   // What the board shows: a line being previewed, a side line, or the game position.
   const boardFen = line ? fenAtPly(line.variation, line.ply) : sideMove ? sideMove.fenAfter : gm ? gm.fenAfter : game.startFen;
@@ -343,7 +378,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
   const placement = useMemo(() => placementFromFen(boardFen), [boardFen]);
   // Top engine lines for whatever is on the board. During the review the pool's own lines
   // stand in (no extra engine work); afterwards a dedicated engine searches deeper, live.
-  const live = useLiveLines(boardFen, { enabled: active && r.status === "done" });
+  const live = useLiveLines(boardFen, { enabled: active && !overview && r.status === "done" });
   const gameLines = line ? [] : sideLine ? (sidePosition?.lines ?? []) : (r.positions[ply]?.lines ?? []);
   // The review's own lines stay up until the live search is at least as deep, so the
   // panel doesn't swap deeper lines for shallower ones (or 2 lines for 1) on every move.
@@ -404,7 +439,6 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
   const stamp = !line && shown ? { sq: shown.move.to, node: <ClassIcon cls={shown.cls} size={28} />, key: `${side ? `s${side.id}-${side.ply}` : ply}-${shown.cls}` } : null;
 
   const counts = useMemo(() => tally(moves), [moves]);
-  const keyMoments = useMemo(() => moves.filter((m) => KEY_CLASSES.includes(m.cls)), [moves]);
   const revealBoard = () => {
     const board = boardRef.current;
     if (board && board.getBoundingClientRect().top < 0) {
@@ -428,28 +462,14 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
     revealBoard();
   };
 
-  // Rows of the move list: [move number, white ply index, black ply index].
-  const rows = useMemo(() => {
-    const out: { num: number; w?: number; b?: number }[] = [];
-    game.moves.forEach((m, i) => {
-      if (m.color === "w" || !out.length) out.push({ num: m.moveNumber });
-      out[out.length - 1][m.color] = i + 1;
-    });
-    return out;
-  }, [game.moves]);
-
-  // Side lines sit under the row of the game move they replace (or after the last row).
+  // Keep each side line next to the game position it branches from.
   const linesAt = useMemo(() => {
     const out = new Map<number, SideLine[]>();
-    for (const l of lines) {
-      const row = rows.findIndex((x) => x.w === l.from + 1 || x.b === l.from + 1);
-      const at = row < 0 ? rows.length - 1 : row;
-      out.set(at, [...(out.get(at) ?? []), l]);
-    }
+    for (const l of lines) out.set(l.from, [...(out.get(l.from) ?? []), l]);
     return out;
-  }, [lines, rows]);
+  }, [lines]);
 
-  const sideRow = (l: SideLine) => {
+  const sideStrip = (l: SideLine) => {
     const labels = lineLabels.get(l.id) ?? [];
     const instead = game.moves[l.from];
     return (
@@ -467,6 +487,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
                 style={c ? { ["--cls-c" as string]: CLASS_INFO[c.cls].color } : undefined}
                 onClick={() => pick(l.id, k + 1)}
                 aria-label={`${moveName(m)}, ${c ? CLASS_INFO[c.cls].label : "being analysed"}`}
+                aria-current={on || undefined}
               >
                 {num && <span className="rv-side-num mono">{num}</span>}
                 {c ? <ClassIcon cls={c.cls} size={13} /> : <span className="rv-wait-dot" aria-hidden />}
@@ -493,126 +514,131 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
   const running = r.status === "running" || r.status === "loading" || r.status === "verifying";
   const verifying = r.status === "verifying";
   const top = other(orientation);
+  const recordedPly = line?.anchor?.from ?? sideLine?.from ?? ply;
+  const branchMoves = sideLine && side ? sideLine.moves.slice(0, side.ply) : [];
+  const previewPrefix = line?.anchor ? branchMoves.slice(0, line.anchor.prefix.length) : branchMoves;
+  const { clocks, captures } = playerState(game, recordedPly, line
+    ? [...previewPrefix, ...line.variation.moves.slice(0, line.ply)]
+    : branchMoves);
 
-  const cell = (p?: number) => {
-    if (!p) return <span className="rv-cell rv-cell-empty">…</span>;
-    const m = game.moves[p - 1];
-    const c = moves[p - 1];
-    return (
-      <button
-        data-ply={p}
-        className={`rv-cell ${ply === p && !side ? "rv-cell-on" : ""} ${!c ? "rv-cell-wait" : COLOURED.includes(c.cls) ? "rv-cell-mark" : ""}`}
-        style={c ? { ["--cls-c" as string]: CLASS_INFO[c.cls].color } : undefined}
-        onClick={() => go(p)}
-        aria-label={c ? `${moveName(m)}, ${CLASS_INFO[c.cls].label}` : moveName(m)}
-      >
-        {c ? <ClassIcon cls={c.cls} size={15} /> : <span className="rv-wait-dot" aria-hidden />}
-        <span className="rv-san">
-          {m.san}
-          {c && ANNOTATION[c.cls] && c.cls !== "miss" ? ANNOTATION[c.cls] : ""}
-        </span>
-      </button>
-    );
-  };
+  const outcome = gameOutcome(game);
+  const winnerName = outcome?.kind === "win" ? (outcome.winner === "w" ? game.white : game.black) : null;
+  const finalPosition = n > 0 && ply === n && !line && !side && (!followingReview || r.status === "done");
+  const outcomeStamps: BoardStamp[] = [];
+  if (finalPosition && outcome?.kind === "win") {
+    const winnerSquare = kingSquare(placement, outcome.winner);
+    const loserSquare = kingSquare(placement, other(outcome.winner));
+    if (winnerSquare) outcomeStamps.push({ sq: winnerSquare, key: "winner", node: <OutcomeMark kind="winner" /> });
+    if (loserSquare && outcome.reason) {
+      outcomeStamps.push({ sq: loserSquare, key: "loser", node: <OutcomeMark kind={outcome.reason} /> });
+    }
+  }
+  const endText = outcome?.kind === "draw" ? "Draw" : outcome?.kind === "win"
+    ? `${winnerName} wins${outcome.reason === "time" ? " on time" : outcome.reason ? ` by ${outcome.reason}` : ""}`
+    : null;
 
   const view = (
-    <main className="review">
-      <section className="board-col rv-board" aria-label="Board">
-        {/* Phones only: the game's moves on one line above the board, swipe sideways to browse. */}
-        <div className="rv-strip" ref={stripRef} role="group" aria-label="Moves" translate="no">
-          <button data-ply={0} className={`rv-strip-mv ${ply === 0 && !side ? "rv-strip-on" : ""}`} onClick={() => go(0)}>
-            Start
-          </button>
-          {game.moves.map((m, i) => {
-            const c = moves[i];
-            return (
-              <button
-                key={i}
-                data-ply={i + 1}
-                className={`rv-strip-mv ${ply === i + 1 && !side ? "rv-strip-on" : ""}`}
-                onClick={() => go(i + 1)}
-                aria-label={c ? `${moveName(m)}, ${CLASS_INFO[c.cls].label}` : moveName(m)}
-              >
-                {m.color === "w" && <span className="rv-strip-num">{m.moveNumber}.</span>}
-                {c && COLOURED.includes(c.cls) && <ClassIcon cls={c.cls} size={13} />}
-                {m.san}
+    <main className="review" ref={reviewRef}>
+      <div className="rv-board-slot" ref={boardSlotRef}>
+        <section className="board-col rv-board" aria-label="Board">
+          {/* A single horizontal move list for the game and any side lines. */}
+          <div className="rv-strip-frame">
+            <div className="rv-strip" ref={stripRef} role="group" aria-label="Moves" translate="no">
+              <button data-ply={0} className={`rv-strip-mv ${ply === 0 && !side ? "rv-strip-on" : ""}`} onClick={() => go(0)} aria-label="Start position" title="Start position" aria-current={(ply === 0 && !side) || undefined}>
+                <Icon name="start" />
               </button>
-            );
-          })}
-        </div>
-        <PlayerRow game={game} color={top} accuracy={r.accuracy?.[top]} active={turnAt === top} />
-        <div className="board-wrap" ref={boardRef}>
-          <EvalBar e={shownEval} orientation={orientation} />
-          <PlayBoard
-            fen={boardFen}
-            onMove={userMove}
-            placement={placement}
-            orientation={orientation}
-            marks={marks}
-            revealKey={`${ply}-${animKey}`}
-            lastMove={boardMove ? { from: boardMove.from, to: boardMove.to } : null}
-            animate={boardMove ? { from: boardMove.from, to: boardMove.to, key: `${animKey}` } : null}
-            stamp={stamp}
-            label={sideMove ? `Your line, after ${moveName(sideMove)}` : `Game position after ${gm ? moveName(gm) : "the start"}`}
-            dimPieces={!!hover}
-          />
-        </div>
-        <PlayerRow game={game} color={orientation} accuracy={r.accuracy?.[orientation]} active={turnAt === orientation} />
+              {linesAt.get(0)?.map(sideStrip)}
+              {game.moves.map((m, i) => {
+                const c = moves[i];
+                const selected = ply === i + 1 && !side;
+                const marked = c && COLOURED.includes(c.cls);
+                return (
+                  <Fragment key={m.ply}>
+                    <button
+                      data-ply={i + 1}
+                      className={`rv-strip-mv ${selected ? "rv-strip-on" : ""} ${marked ? "rv-cell-mark" : ""}`}
+                      style={marked ? { ["--cls-c" as string]: CLASS_INFO[c.cls].color } : undefined}
+                      onClick={() => go(i + 1)}
+                      aria-label={c ? `${moveName(m)}, ${CLASS_INFO[c.cls].label}` : moveName(m)}
+                      aria-current={selected || undefined}
+                    >
+                      {(m.color === "w" || i === 0) && <span className="rv-strip-num">{m.moveNumber}{m.color === "w" ? "." : "…"}</span>}
+                      {marked && <ClassIcon cls={c.cls} size={13} />}
+                      <span className="rv-san">{m.san}</span>
+                    </button>
+                    {linesAt.get(i + 1)?.map(sideStrip)}
+                  </Fragment>
+                );
+              })}
+            </div>
+          </div>
+          <PlayerRow game={game} color={top} clock={clocks[top]} captures={captures[top]} active={turnAt === top} />
+          <div className="board-wrap" ref={boardRef}>
+            <EvalBar e={shownEval} orientation={orientation} />
+            <PlayBoard
+              fen={boardFen}
+              onMove={userMove}
+              placement={placement}
+              orientation={orientation}
+              marks={marks}
+              revealKey={`${ply}-${animKey}`}
+              lastMove={boardMove ? { from: boardMove.from, to: boardMove.to } : null}
+              animate={boardMove && (!followingReview || r.status !== "done" || previewPly === n - 1)
+                ? { from: boardMove.from, to: boardMove.to, key: followingReview ? `preview-${ply}` : `${animKey}` }
+                : null}
+              stamp={outcomeStamps.some(badge => badge.sq === stamp?.sq) ? null : stamp}
+              outcomeStamps={outcomeStamps}
+              label={sideMove ? `Your line, after ${moveName(sideMove)}` : `Game position after ${gm ? moveName(gm) : "the start"}`}
+              dimPieces={!!hover}
+            />
+          </div>
+          <PlayerRow game={game} color={orientation} clock={clocks[orientation]} captures={captures[orientation]} active={turnAt === orientation} />
 
-        {/* The way through the game. On phones it's a dock fixed at the bottom of the screen, in
-            reach of the thumb, with the review's progress along its top edge. */}
-        <div className="rv-dock">
-          {running && (
-            <div className="rv-dock-progress" aria-hidden>
-              <span style={{ width: `${Math.round(r.progress * 100)}%` }} />
-            </div>
-          )}
-          {line ? (
-            <VariationBar variation={line.variation} ply={line.ply} onNav={navLine} evals={[]} title={line.title} onClose={() => setLine(null)} />
-          ) : sideLine && side ? (
-            <div className="rv-nav rv-nav-side" role="group" aria-label="Move through your line">
-              <button className="step-btn" onClick={() => go(sideLine.from)} aria-label="Back to the game">
-                ⏮
-              </button>
-              <button className="step-btn" onClick={() => step(-1)} aria-label="Previous move">
-                ◀
-              </button>
-              <button className="step-btn step-main" onClick={() => step(1)} disabled={side.ply >= sideLine.moves.length} aria-label="Next move">
-                ▶
-              </button>
-              <button className="step-btn" onClick={() => pick(sideLine.id, sideLine.moves.length)} disabled={side.ply >= sideLine.moves.length} aria-label="End of your line">
-                ⏭
-              </button>
-              <button className="btn btn-sm btn-ghost" onClick={() => go(sideLine.from)}>
-                Back to the game
-              </button>
-            </div>
-          ) : (
-            <div className="rv-nav" role="group" aria-label="Move through the game">
-              <button className="step-btn" onClick={() => go(0)} disabled={ply === 0} aria-label="Start of game">
-                ⏮
-              </button>
-              <button className="step-btn" onClick={() => go(ply - 1)} disabled={ply === 0} aria-label="Previous move">
-                ◀
-              </button>
-              <button className="step-btn step-main" onClick={() => go(ply + 1)} disabled={ply === n} aria-label="Next move">
-                ▶
-              </button>
-              <button className="step-btn" onClick={() => go(n)} disabled={ply === n} aria-label="End of game">
-                ⏭
-              </button>
-              <button className="btn btn-sm btn-ghost" onClick={() => onOrientation(other(orientation))}>
-                Flip ⇅
-              </button>
-            </div>
-          )}
-        </div>
-        <EvalGraph positions={r.positions} moves={moves} ply={ply} onPly={go} />
-      </section>
+        </section>
+      </div>
 
       <aside className="desk rv-desk" aria-label="Game review">
+        {showInvite && overview && <Invite />}
+        {!overview && (
+          <div className="rv-toolbar">
+            <button type="button" className="step-btn rv-icon" aria-label="Game overview" title="Game overview" onClick={() => setOverview(true)}>
+              <Icon name="overview" />
+            </button>
+            {!line && (
+              <div className="rv-nav" role="group" aria-label={sideLine && side ? "Move through your line" : "Move through the game"}>
+                <button className="step-btn rv-icon" onClick={() => go(sideLine?.from ?? 0)} disabled={ply === 0 && !side} aria-label={side ? "Back to the game" : "Start of game"} title={side ? "Back to the game" : "Start of game"}>
+                  <Icon name="first" />
+                </button>
+                <button className="step-btn rv-icon" onClick={() => side ? step(-1) : go(ply - 1)} disabled={ply === 0 && !side} aria-label="Previous move" title="Previous move">
+                  <Icon name="previous" />
+                </button>
+                <button className="step-btn rv-icon" onClick={() => side ? step(1) : go(ply + 1)} disabled={side && sideLine ? side.ply >= sideLine.moves.length : ply === n} aria-label="Next move" title="Next move">
+                  <Icon name="next" />
+                </button>
+                <button className="step-btn rv-icon" onClick={() => sideLine ? pick(sideLine.id, sideLine.moves.length) : go(n)} disabled={side && sideLine ? side.ply >= sideLine.moves.length : ply === n} aria-label={side ? "End of your line" : "End of game"} title={side ? "End of your line" : "End of game"}>
+                  <Icon name="last" />
+                </button>
+              </div>
+            )}
+            <button type="button" className="step-btn rv-icon" aria-label="Flip board" title="Flip board" onClick={() => onOrientation(other(orientation))}>
+              <Icon name="flip" />
+            </button>
+            <button type="button" className="step-btn rv-icon" aria-label="Deep analysis" title="Deep analysis" onClick={() => onDeep(boardFen)}>
+              <Icon name="analysis" />
+            </button>
+          </div>
+        )}
+
+        {!overview && line && (
+          <VariationBar variation={line.variation} ply={line.ply} onNav={navLine} evals={[]} title={line.title} onClose={() => setLine(null)} />
+        )}
+
+        {!overview && <EvalGraph positions={r.positions} moves={moves} ply={ply} onPly={go} />}
+
+        {!overview && finalPosition && endText && <p className="rv-end-result">{endText}</p>}
+
         {/* No card at the start position: there's no move to explain yet. */}
-        {(ply > 0 || side) && (
+        {!overview && (ply > 0 || side) && (
           <section className={`rv-card ${cm ? `rv-card-${cm.cls}` : ""}`} aria-live="polite" style={cm ? { ["--cls" as string]: CLASS_INFO[cm.cls].color } : undefined}>
             <SmoothHeight className="rv-card-body" keepHeight={reasoning?.status === "pending"}>
               {!shown || !story ? (
@@ -642,113 +668,97 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
           </section>
         )}
 
-        {keyMoments.length > 0 && (
-          <section className="rv-moments" aria-label="Key moments">
-            <span className="eyebrow">Key moments</span>
-            <div className="rv-moment-row" ref={momentsRef}>
-              {keyMoments.map((m) => (
-                <button
-                  key={m.move.ply}
-                  data-ply={m.move.ply}
-                  className={`rv-moment ${selectedMoment === m.move.ply ? "rv-moment-on" : ""}`}
-                  onClick={() => go(m.move.ply)}
-                  title={CLASS_INFO[m.cls].label}
-                  aria-label={`${moveName(m.move)}, ${CLASS_INFO[m.cls].label}`}
-                  aria-current={selectedMoment === m.move.ply ? "true" : undefined}
-                >
-                  <ClassIcon cls={m.cls} size={14} />
-                  {moveName(m.move)}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {running && (
-          <div className="rv-progress" aria-live="polite">
-            <div className={`rv-progress-bar ${verifying ? "rv-progress-verify" : ""}`}>
-              <span style={{ width: `${Math.round(r.progress * 100)}%` }} />
-            </div>
-            <span className="small muted">
-              {verifying
-                ? `Checking key moments at depth ${REVIEW_DEPTHS[depthIdx].depth + VERIFY_EXTRA}: ${r.verify.done}/${r.verify.total} done`
-                : `Reviewing ${r.analysed}/${r.total} positions · depth ${REVIEW_DEPTHS[depthIdx].depth}`}
-            </span>
-          </div>
-        )}
-        {r.status === "error" && (
-          <div className="notice notice-error" role="alert">
-            <p>
-              <b>The review stopped.</b> {r.error}
-            </p>
-            <button className="btn btn-sm" onClick={() => setRun((x) => x + 1)}>
-              Try again
-            </button>
-          </div>
-        )}
-
-        <EngineLines
-          fen={boardFen}
-          lines={shownLines}
-          depth={linesDepth}
-          searching={!!live && !live.done}
-          onPlay={(pv, upto) => {
-            const v = buildVariation(boardFen, pv, 16);
-            if (!v.moves.length) return;
-            setLine({ title: "Engine line", variation: v, ply: Math.min(upto, v.moves.length), eval: shownLines.find((l) => l.pv === pv)?.eval ?? { kind: "cp", cp: 0 }, anchor: anchorFor(boardFen) });
-            setHover(null);
-            setAnimKey((k) => k + 1);
-            revealBoard();
-          }}
-          onHover={setHover}
-        />
-
-        <details className="rv-details">
-          <summary>Game details and settings</summary>
-          <div className="rv-head">
-            <div className="rv-head-top">
-              <div className="rv-head-game">
-                <h2 className="rv-title">
-                  {game.white} <span className="muted">vs</span> {game.black}
-                </h2>
-                <p className="rv-sub">
-                  <span className="mono">{game.result}</span>
-                  {opening && <> · {opening}</>}
-                  {gameDate && <> · {gameDate}</>}
-                </p>
-              </div>
-              {r.status === "done" && <ShareReview game={game} moves={moves} positions={r.positions} accuracy={r.accuracy} as={orientation} depth={depthNow} opening={opening} />}
-            </div>
-            <div className="rv-depth">
-              <span className="small muted" aria-hidden>
-                Depth
-              </span>
-              <div className="tabs" role="group" aria-label="Review depth">
-                {REVIEW_DEPTHS.map((d, i) => (
-                  <button
-                    key={d.label}
-                    className={`tab ${i === depthIdx ? "tab-on" : ""}`}
-                    onClick={() => {
-                      if (i !== depthIdx) countUse("act", "depth");
-                      setDepthIdx(i);
-                    }}
-                    title={d.note}
-                    aria-pressed={i === depthIdx}
-                  >
-                    {d.label} <span className="rv-depth-n mono">{d.depth}</span>
+        {overview && (
+          <section className="rv-table rv-overview" aria-label="Game overview">
+            <header className="rv-head">
+              <div className="rv-head-top">
+                <div className="rv-head-game">
+                  <h2 className="rv-title">
+                    {game.white} <span className="muted">vs</span> {game.black}
+                  </h2>
+                  <p className="rv-sub">
+                    <span className="mono">{outcome?.kind === "draw" ? "Draw" : game.result}</span>
+                    {opening && <> · {opening}</>}
+                    {gameDate && <> · {gameDate}</>}
+                  </p>
+                </div>
+                <div className="rv-overview-actions">
+                  <button type="button" className="step-btn rv-icon" aria-label="Flip board" title="Flip board" onClick={() => onOrientation(other(orientation))}>
+                    <Icon name="flip" />
                   </button>
-                ))}
+                  <details className="rv-depth" ref={depthMenu} onBlur={(e) => {
+                    if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+                  }} onKeyDown={(e) => {
+                    if (e.key === "Escape" && e.currentTarget.open) {
+                      e.stopPropagation();
+                      e.currentTarget.open = false;
+                      e.currentTarget.querySelector("summary")?.focus();
+                    }
+                  }}>
+                    <summary className="step-btn rv-icon" aria-label="Review depth" title="Review depth">
+                      <Icon name="settings" />
+                    </summary>
+                    <div className="rv-depth-menu" role="group" aria-label="Review depth">
+                      {REVIEW_DEPTHS.map((d, i) => (
+                        <button key={d.label} type="button" className="rv-depth-option" aria-pressed={i === depthIdx} onClick={() => {
+                          if (i !== depthIdx) {
+                            countUse("act", "depth");
+                            setPreviewPly(0);
+                          }
+                          setDepthIdx(i);
+                          if (depthMenu.current) {
+                            depthMenu.current.open = false;
+                            depthMenu.current.querySelector("summary")?.focus();
+                          }
+                        }}>
+                          <span className="rv-depth-check">{i === depthIdx && <Icon name="check" />}</span>
+                          <span>{d.label}</span>
+                          <span className="rv-depth-value">{d.depth}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                  {r.status === "done" && <ShareReview game={game} moves={moves} positions={r.positions} accuracy={r.accuracy} as={orientation} depth={depthNow} opening={opening} />}
+                  <button type="button" className="step-btn rv-icon rv-icon-primary" disabled={!n} aria-label={resumeReview ? "Resume review" : "Start review"} title={resumeReview ? "Resume review" : "Start review"} onClick={() => resumeReview ? setOverview(false) : go(1)}>
+                    <Icon name="play" />
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>
-          <section className="rv-table" aria-label="Accuracy and move labels per player">
+
+              {running && (
+                <div className="rv-progress" aria-live="polite">
+                  <div className={`rv-progress-bar ${verifying ? "rv-progress-verify" : ""}`}>
+                    <span style={{ width: `${Math.round(r.progress * 100)}%` }} />
+                  </div>
+                  <span className="small muted">
+                    {verifying
+                      ? `Checking key moments at depth ${REVIEW_DEPTHS[depthIdx].depth + VERIFY_EXTRA}: ${r.verify.done}/${r.verify.total} done`
+                      : `Reviewing ${r.analysed}/${r.total} positions · depth ${REVIEW_DEPTHS[depthIdx].depth}`}
+                  </span>
+                </div>
+              )}
+              {r.status === "error" && (
+                <div className="notice notice-error" role="alert">
+                  <p>
+                    <b>The review stopped.</b> {r.error}
+                  </p>
+                  <button className="btn btn-sm" onClick={() => { setPreviewPly(0); setRun(x => x + 1); }}>
+                    Try again
+                  </button>
+                </div>
+              )}
+            </header>
             <div className="rv-table-head">
-              <span className="mono" title={game.white}>
-                {game.white}
-              </span>
-              <span className="mono" title={game.black}>
-                {game.black}
-              </span>
+              {(["w", "b"] as const).map((color) => {
+                const name = color === "w" ? game.white : game.black;
+                const winner = outcome?.kind === "win" && outcome.winner === color;
+                return (
+                  <span key={color} className={`rv-table-player ${winner ? "rv-table-winner" : ""}`} title={name}>
+                    <b>{name}</b>
+                    {winner && <OutcomeMark kind="winner" compact />}
+                  </span>
+                );
+              })}
             </div>
             <ScoreRows accuracy={r.accuracy} performance={r.performance} />
             {TABLE.map((c) => {
@@ -769,40 +779,30 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
               );
             })}
           </section>
-        </details>
+        )}
 
-        <section className="rv-moves" aria-label="Moves" ref={listRef} translate="no">
-          <button data-ply={0} className={`rv-start ${ply === 0 && !side ? "rv-cell-on" : ""}`} onClick={() => go(0)}>
-            Start position
-          </button>
-          {rows.map((row, i) => (
-            <div key={row.num} className="rv-row-group">
-              <div className="rv-row">
-                <span className="rv-num mono">{row.num}.</span>
-                {cell(row.w)}
-                {cell(row.b)}
-              </div>
-              {linesAt.get(i)?.map(sideRow)}
-            </div>
-          ))}
-          {!rows.length && lines.map(sideRow)}
-          <p className="rv-result mono">{game.result}</p>
-        </section>
+        {overview && <EvalGraph positions={r.positions} moves={moves} ply={ply} onPly={go} />}
 
-        {openingStory && <OpeningCard story={openingStory} masters={r.review.masters} onGo={go} onHover={setHover} />}
+        {!overview && (
+          <EngineLines
+            fen={boardFen}
+            lines={shownLines}
+            depth={linesDepth}
+            searching={!!live && !live.done}
+            onPlay={(pv, upto) => {
+              const v = buildVariation(boardFen, pv, 16);
+              if (!v.moves.length) return;
+              setLine({ title: "Engine line", variation: v, ply: Math.min(upto, v.moves.length), eval: shownLines.find((l) => l.pv === pv)?.eval ?? { kind: "cp", cp: 0 }, anchor: anchorFor(boardFen) });
+              setHover(null);
+              setAnimKey((k) => k + 1);
+              revealBoard();
+            }}
+            onHover={setHover}
+          />
+        )}
 
-        <section className="rv-deep" aria-label="Deep analysis">
-          <div className="rv-actions">
-            <button className="btn btn-primary btn-sm" onClick={() => onDeep(boardFen)}>
-              Deep-analyse this position
-            </button>
-            {(sideMove ?? gm) && !line && (
-              <button className="linkish" onClick={() => onDeep((sideMove ?? gm)!.fenBefore)}>
-                or the moment before {moveName((sideMove ?? gm)!)}
-              </button>
-            )}
-          </div>
-        </section>
+        {overview && openingStory && <OpeningCard story={openingStory} masters={r.review.masters} onGo={go} onHover={setHover} />}
+
       </aside>
     </main>
   );
