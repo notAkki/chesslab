@@ -6092,20 +6092,12 @@ a.btn {
 }
 
 .rv-cls {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0;
-  color: color-mix(in srgb, var(--cls) var(--tint), var(--bone));
-}
-
-.rv-move {
+  margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 28px;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  margin: 2px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--cls) var(--tint), var(--bone));
 }
 
 .rv-headline {
@@ -6119,33 +6111,53 @@ a.btn {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: 5px;
 }
 
 .rv-points li {
-  position: relative;
-  padding: 8px 10px 8px 14px;
-  border-radius: 10px;
-  background: var(--night-2);
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr);
+  gap: 9px;
+  padding: 4px 0;
   font-size: 13.5px;
+  line-height: 1.5;
   color: var(--bone-2);
-  cursor: default;
 }
 
-.rv-points li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 3px;
-  background: rgb(var(--tc, var(--white-rgb)));
+.rv-point-dot {
+  width: 6px;
+  height: 6px;
+  margin-top: calc((1lh - 6px) / 2);
+  border-radius: 50%;
+  background: rgb(var(--tc));
 }
 
-.rv-points li:hover {
+.rv-point-dot.t-info {
+  background: var(--dim);
+}
+
+.rv-point-dot.t-opportunity {
+  background: rgb(var(--lime));
+}
+
+.rv-points-opening .rv-point-dot {
+  background: #c4a982;
+}
+
+.rv-points-unmarked li {
+  display: block;
+  padding: 0;
+}
+
+.rv-points li:hover,
+.rv-points li:focus-within {
   color: var(--bone);
-  background: var(--slab-2);
+}
+
+.rv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .wip-note {
@@ -6622,6 +6634,30 @@ a.btn {
 }
 
 /* Move reasoning in the review card */
+.rv-explanation-group {
+  display: grid;
+  gap: 7px;
+}
+
+.rv-recommendation,
+.rv-alternative {
+  margin-top: 4px;
+  padding-top: 14px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--bone-2) 42%, transparent) 14% 86%,
+    transparent
+  ) top / 100% 1px no-repeat;
+}
+
+.rv-explanation-group h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bone);
+}
+
 .rv-section {
   margin: 4px 0 0;
   font-family: var(--font-mono);
@@ -6632,7 +6668,6 @@ a.btn {
 }
 
 .rv-line,
-.rv-intent,
 .rv-better {
   margin: 0;
   font-size: 13.5px;
@@ -6641,20 +6676,17 @@ a.btn {
 }
 
 .rv-line {
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--night-2);
   font-family: var(--font-mono);
   font-size: 12px;
+}
+
+.rv-points + .rv-line {
+  padding-inline-start: 15px;
 }
 
 .rv-better {
   color: var(--bone);
   font-weight: 600;
-}
-
-.rv-intent {
-  font-style: italic;
 }
 
 .rv-thinking {

@@ -60,8 +60,10 @@ export interface LineStory {
 }
 
 export interface Alternative {
+  kind: "weaker" | "comparable" | "preferred";
   san: string;
-  /** Why it's worse, in one sentence, with the engine's numbers. */
+  eval: Evaluation;
+  /** How it compares with the played move, using the engine's evaluation. */
   text: string;
   marks: Marks;
   pv: string[];

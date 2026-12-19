@@ -240,14 +240,17 @@ export async function reasonMove(inp: ReasonInput): Promise<MoveReasoning | null
     if (sv[0] && (isBest ? gap >= 50 : true)) {
       const rep = sv[1];
       const repIdea = rep ? purpose(sv[0].fenAfter, second.pv.slice(1), second.eval, them) : "";
-      const text = isBest
+      const kind = isBest ? "weaker" : gap > -40 ? "comparable" : "preferred";
+      const text = kind === "weaker"
         ? `${moveLabel(sv[0])} is weaker (${formatEval(second.eval)} against ${formatEval(evalAfter)})${rep ? `: ${COLOR_NAME[them]} answers ${moveLabel(rep)}${repIdea ? `, ${repIdea}` : ""}` : ""}.`
-        : gap > -40
+        : kind === "comparable"
           ? `${moveLabel(sv[0])} is about as good (${formatEval(second.eval)}): the engine sees almost no difference.`
           : `The engine prefers ${moveLabel(sv[0])} (${formatEval(second.eval)}).`;
 
       alternatives.push({
+        kind,
         san: sv[0].san,
+        eval: second.eval,
         text,
         pv: second.pv,
         marks: { ...emptyMarks(), arrows: [{ from: sv[0].from, to: sv[0].to, tone: "danger", dashed: true }] },

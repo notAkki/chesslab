@@ -1,5 +1,5 @@
 import {
-  ArrowDownUp, Check, ChevronLeft, ChevronRight, ClipboardList, Grid3X3, Link,
+  ArrowDownUp, Check, ChevronLeft, ChevronRight, ClipboardList, Cpu, GitBranch, Grid3X3, Link,
   LoaderCircle, Microscope, Pause, Play, CornerUpLeft, Settings, SkipBack, SkipForward,
 } from "lucide-react";
 
@@ -15,6 +15,8 @@ const icons = {
   return: CornerUpLeft,
   flip: ArrowDownUp,
   analysis: Microscope,
+  engine: Cpu,
+  variation: GitBranch,
   settings: Settings,
   share: Link,
   loading: LoaderCircle,

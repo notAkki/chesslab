@@ -650,13 +650,8 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
               ) : (
                 <>
                   <div className="rv-card-head">
-                    <ClassIcon cls={shown.cls} size={30} />
-                    <div>
-                      <span className="rv-cls">
-                        {CLASS_INFO[shown.cls].label}
-                      </span>
-                      <h3 className="rv-move">{moveName(shown.move)}</h3>
-                    </div>
+                    <span aria-hidden="true"><ClassIcon cls={shown.cls} size={24} /></span>
+                    <h3 className="rv-cls">{CLASS_INFO[shown.cls].label}</h3>
                     <EvalChip e={shown.evalAfter} />
                   </div>
                   <MoveInsight cm={shown} story={story} entry={reasoning} onHover={setHover} onPlay={playLine} />
