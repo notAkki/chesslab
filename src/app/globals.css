@@ -6072,7 +6072,11 @@ a.btn {
 
 .rv-card {
   border-color: color-mix(in srgb, var(--cls, var(--line)) 55%, var(--line));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--cls, var(--slab)) 12%, var(--slab)), var(--slab) 70%);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--cls, var(--night-2)) 17%, var(--night-2)),
+    color-mix(in srgb, var(--cls, var(--night-2)) 7%, var(--night-2))
+  );
   animation: caption-in 0.35s var(--ease-out) both;
 }
 
@@ -6158,6 +6162,17 @@ a.btn {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.rv-card .rv-actions .btn {
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
+  background: transparent;
+}
+
+.rv-card .rv-actions .btn:hover:not(:disabled),
+.rv-card .rv-actions .btn:focus-visible {
+  border-color: color-mix(in srgb, currentColor 42%, transparent);
+  background: color-mix(in srgb, currentColor 9%, transparent);
 }
 
 .wip-note {

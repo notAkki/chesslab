@@ -197,14 +197,14 @@ export function MoveInsight({ cm, story, entry, onHover, onPlay }: Props) {
 function Actions({ cm, better, alt, onPlay }: { cm: ClassifiedMove; better: { san: string; pv: string[] } | null; alt?: Alternative | null; onPlay: Props["onPlay"] }) {
   return (
     <div className="rv-actions">
-      {better && (
-        <button className="btn btn-sm" onClick={() => onPlay(`Better was ${better.san}`, cm.move.fenBefore, better.pv, cm.evalBefore)}>
-          <Icon name="variation" /> Play {better.san} instead
-        </button>
-      )}
       {cm.replyLine && (
         <button className="btn btn-sm btn-ghost" onClick={() => onPlay("What happens next (engine)", cm.move.fenAfter, cm.replyLine!.pv, cm.evalAfter)}>
           <Icon name="engine" /> Engine&apos;s follow-up
+        </button>
+      )}
+      {better && (
+        <button className="btn btn-sm btn-ghost" onClick={() => onPlay(`Better was ${better.san}`, cm.move.fenBefore, better.pv, cm.evalBefore)}>
+          <Icon name="variation" /> Play {better.san} instead
         </button>
       )}
       {alt && (
