@@ -31,7 +31,7 @@ export function EngineLines({ fen, lines, depth, searching, onPlay, onHover, max
       lines.slice(0, max).map((l) => ({
         line: l,
         moves: buildVariation(fen, l.pv, 12).moves,
-      })),
+      })).filter(({ moves }) => moves.length > 0),
     [fen, lines, max],
   );
   return (
@@ -39,8 +39,8 @@ export function EngineLines({ fen, lines, depth, searching, onPlay, onHover, max
       <header className="elines-head">
         <span>Engine lines</span>
         <span className="muted">
+          <i className="elines-dot" role="img" aria-label="Searching" aria-hidden={!searching} />
           Stockfish 19{depth ? ` · depth ${depth}` : ""}
-          {searching ? <i className="elines-dot" aria-label="searching" /> : null}
         </span>
       </header>
       <ol className="elines-list">
@@ -62,8 +62,15 @@ export function EngineLines({ fen, lines, depth, searching, onPlay, onHover, max
           </li>
         ))}
         {Array.from({ length: Math.max(0, max - rows.length) }, (_, i) => (
-          <li key={`wait-${i}`} className="elines-wait" aria-hidden={rows.length > 0 || i > 0}>
-            {rows.length === 0 && i === 0 ? <span className="muted">{searching ? "Thinking…" : "No lines for this position."}</span> : searching ? <span className="elines-skel" /> : null}
+          <li key={`wait-${i}`} className="elines-wait" aria-hidden={searching || rows.length > 0 || i > 0}>
+            {searching ? (
+              <>
+                <span className="elines-skel elines-skel-score" />
+                <span className="elines-skel" />
+              </>
+            ) : rows.length === 0 && i === 0 ? (
+              <span className="muted elines-empty">No lines for this position.</span>
+            ) : null}
           </li>
         ))}
       </ol>

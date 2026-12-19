@@ -7764,11 +7764,17 @@ a.btn {
 }
 
 .elines-dot {
+  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--sage);
   animation: blink 1.2s ease-in-out infinite;
+}
+
+.elines-dot[aria-hidden="true"] {
+  visibility: hidden;
+  animation: none;
 }
 
 .elines-list {
@@ -7791,7 +7797,6 @@ a.btn {
 }
 
 .elines-list li.elines-wait {
-  display: flex;
   font-size: 13px;
 }
 
@@ -7799,14 +7804,19 @@ a.btn {
   background: none;
 }
 
-/* A line still on its way: a faint bar where its moves will be. */
+.elines-empty {
+  grid-column: 1 / -1;
+}
+
 .elines-skel {
-  height: 8px;
-  width: 55%;
-  margin-left: 74px;
-  border-radius: 4px;
+  height: 24px;
+  border-radius: 7px;
   background: var(--slab-3);
   animation: blink 1.4s ease-in-out infinite;
+}
+
+.elines-skel-score {
+  width: 48px;
 }
 
 .elines-list li:hover {

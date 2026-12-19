@@ -643,7 +643,7 @@ export function AnalysisView({ fen, orientation, onOrientation, onEdit }: Props)
             fen={displayFen}
             lines={boardLines}
             depth={boardLines[0]?.depth ?? null}
-            searching={atRoot ? running : !!live && !live.done}
+            searching={atRoot ? running : !live?.done}
             onPlay={playFromBoard}
             onHover={setHoverPoint}
           />

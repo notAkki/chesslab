@@ -27,13 +27,14 @@ export function useLiveLines(fen: string | null, { enabled = true, multipv = 3, 
   const [state, setState] = useState<LiveLines | null>(null);
   useEffect(() => {
     if (!fen || !enabled) return;
+    const finishEmpty = () => setState({ fen, lines: [], depth: 0, done: true });
     let want = multipv;
     try {
       const c = new Chess(fen);
-      if (c.isGameOver()) return;
+      if (c.isGameOver()) return finishEmpty();
       want = Math.min(multipv, c.moves().length);
     } catch {
-      return;
+      return finishEmpty();
     }
     let handle: { cancel(): void } | null = null;
     let alive = true;
@@ -60,11 +61,11 @@ export function useLiveLines(fen: string | null, { enabled = true, multipv = 3, 
         });
         handle = h;
         h.promise.then(
-          (s) => !s.cancelled && s.lines.length && publish(s.lines, s.depth, true),
-          () => undefined,
+          (s) => publish(s.cancelled ? [] : s.lines, s.depth, true),
+          () => publish([], 0, true),
         );
       } catch {
-        /* no engine: the panel shows what it has */
+        publish([], 0, true);
       }
     }, 160);
     return () => {

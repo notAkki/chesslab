@@ -407,7 +407,9 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
   const placement = useMemo(() => placementFromFen(boardFen), [boardFen]);
   // Top engine lines for whatever is on the board. During the review the pool's own lines
   // stand in (no extra engine work); afterwards a dedicated engine searches deeper, live.
-  const live = useLiveLines(boardFen, { enabled: active && !overview && r.status === "done" });
+  const liveEnabled = active && !overview && r.status === "done";
+  const live = useLiveLines(boardFen, { enabled: liveEnabled });
+  const linesSearching = r.status !== "error" && (r.status !== "done" || (liveEnabled && !live?.done));
   const gameLines = line ? [] : sideLine ? (sidePosition?.lines ?? []) : (r.positions[ply]?.lines ?? []);
   // The review's own lines stay up until the live search is at least as deep, so the
   // panel doesn't swap deeper lines for shallower ones (or 2 lines for 1) on every move.
@@ -777,7 +779,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
             fen={boardFen}
             lines={shownLines}
             depth={linesDepth}
-            searching={!!live && !live.done}
+            searching={linesSearching}
             onPlay={(pv, upto) => {
               const v = buildVariation(boardFen, pv, 16);
               if (!v.moves.length) return;
