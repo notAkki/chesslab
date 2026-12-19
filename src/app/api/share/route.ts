@@ -4,7 +4,6 @@
  * position, and the preview summary is re-checked field by field (src/lib/review/shareCard.ts).
  * Only this site's pages may ask, 20 times a minute per address, and up to 256 KB.
  */
-import { SITE_URL } from "@/lib/brand";
 import { parseGame } from "@/lib/review/pgn";
 import { unpackReview } from "@/lib/review/share";
 import { readSummary } from "@/lib/review/shareCard";
@@ -54,7 +53,7 @@ export async function POST(req: Request) {
   if (!review || review.positions.length !== moves + 1 || review.depth !== depth) return answer(400, { error: "The review doesn't match the game." });
   try {
     const id = await saveShare(db, { v: 1, pgn, as, depth, data, summary, at: Date.now() });
-    return answer(200, { id, url: `${SITE_URL}/r/${id}` });
+    return answer(200, { id, url: new URL(`/r/${id}`, req.url).href });
   } catch {
     return answer(503, { error: "Couldn't save the link. Try again in a minute." });
   }

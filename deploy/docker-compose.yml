@@ -1,16 +1,21 @@
-# One small server (any VPS with Docker): the app plus Caddy, which gets and renews
-# HTTPS certificates for whatsthisposition.com automatically.
+# The app plus Caddy. Set SITE_ADDRESS and NEXT_PUBLIC_SITE_URL for a public domain.
 #   cd deploy && docker compose up -d --build
 services:
   app:
-    build: ..
+    build:
+      context: ..
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost}
     restart: unless-stopped
     env_file:
-      - ../.env.local
+      - path: ../.env.local
+        required: false
     expose:
       - "3000"
   caddy:
     image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: "${SITE_ADDRESS:-:80}"
     restart: unless-stopped
     ports:
       - "80:80"

@@ -1,9 +1,4 @@
-/**
- * Classic public-domain games offered as "try a game" examples. Nothing in the
- * review is tuned to them: they are reviewed by the same code as any upload.
- */
-import { GAME_OF_THE_CENTURY, OPERA_GAME } from "./fixtures/games";
-
+/** Public-domain games used by the engine and review tests. */
 export const IMMORTAL_GAME = `[Event "London casual game"]
 [Site "London ENG"]
 [Date "1851.06.21"]
@@ -30,10 +25,3 @@ export const KASPAROV_TOPALOV = `[Event "Hoogovens"]
 29. Ra7 Bb7 30. Rxb7 Qc4 31. Qxf6 Kxa3 32. Qxa6+ Kxb4 33. c3+ Kxc3 34. Qa1+ Kd2
 35. Qb2+ Kd1 36. Bf1 Rd2 37. Rd7 Rxd7 38. Bxc4 bxc4 39. Qxh8 Rd3 40. Qa8 c3
 41. Qa4+ Ke1 42. f4 f5 43. Kc1 Rd2 44. Qa7 1-0`;
-
-export const CLASSIC_GAMES = [
-  { id: "opera", name: "Morphy's Opera Game", year: 1858, pgn: OPERA_GAME },
-  { id: "immortal", name: "The Immortal Game", year: 1851, pgn: IMMORTAL_GAME },
-  { id: "century", name: "Game of the Century", year: 1956, pgn: GAME_OF_THE_CENTURY },
-  { id: "kasparov", name: "Kasparov's Immortal", year: 1999, pgn: KASPAROV_TOPALOV },
-];

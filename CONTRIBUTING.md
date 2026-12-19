@@ -5,7 +5,7 @@ Thanks for helping. Bug reports, ideas, explanation fixes and code are all welco
 ## Getting started
 
 ```bash
-git clone https://github.com/acunli/whatsthisposition.git
+git clone https://github.com/notAkki/whatsthisposition.git
 cd whatsthisposition
 npm install        # copies the Stockfish build into public/engine
 npm run dev        # http://localhost:3000

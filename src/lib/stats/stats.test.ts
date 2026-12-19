@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { LANDING } from "../landing";
 import { ERROR_WHERE, SITE_PAGES, VITALS, bucketOf, errorWhere, field, pagePath } from "./fields";
 import { groupDays, periodOf, weekOf } from "./period";
 import { breakdown, quantile, ranked, ratings } from "./report";
@@ -7,7 +6,7 @@ import { cityName, languageOf, localClock, software } from "./visitor";
 
 describe("pages", () => {
   it("keeps the site's pages, groups shared reviews, keeps reviewed games, and calls anything else other", () => {
-    for (const l of Object.values(LANDING)) expect(SITE_PAGES).toContain(l.path);
+    for (const path of ["/", "/review", "/history", "/puzzles", "/credits"]) expect(SITE_PAGES).toContain(path);
     expect(pagePath("/")).toBe("/");
     expect(pagePath("/review")).toBe("/review");
     expect(pagePath("/pgn-analyzer/")).toBe("/pgn-analyzer");

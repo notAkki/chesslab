@@ -7,7 +7,6 @@ const U = await import("./usage");
 const { countsOf, dayFromRaw, forgetHours, isAutomated, keyPrefix, legacyFields, readDays, readHours, readLive, readRetention, recordUse, visitorToken, countPeople, usageKeys } = U;
 const { statsAllowed } = await import("./statsAuth");
 const { readDashboard } = await import("./dashboard");
-const { readStorePage } = await import("./snapshot");
 const { periodOf } = await import("../stats/period");
 type Db = import("./usage").UsageDb;
 type Pipe = import("./usage").UsagePipe;
@@ -406,14 +405,6 @@ describe("games reviewed, for the home page", () => {
     const mgets = db.calls.mget;
     expect(await readReviewTotal(db, "use", at("2026-10-26T13:30:00Z"))).toBe(7);
     expect([db.calls.mget - mgets, db.calls.hgetall - hgetalls]).toEqual([1, 0]);
-  });
-});
-
-describe("the outside numbers", () => {
-  it("reads the extension's users and rating from its store page", () => {
-    const html = '<div class="F9iKBc">5 out of 5 stars</div><span>3 ratings</span><div>Featured</div><div>1,234 users</div>';
-    expect(readStorePage(html)).toEqual({ users: 1234, rating: 5, ratings: 3 });
-    expect(readStorePage("<html>nothing</html>")).toBeUndefined();
   });
 });
 

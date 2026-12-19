@@ -1,6 +1,6 @@
 import { PageTopbar } from "@/components/PageTopbar";
 import { SiteFooter } from "@/components/SiteLinks";
-import { SITE_NAME, SOURCE_URL } from "@/lib/brand";
+import { SITE_NAME, SOURCE_URL, UPSTREAM_URL } from "@/lib/brand";
 
 export const metadata = {
   title: { absolute: `How it works, privacy and credits · ${SITE_NAME}` },
@@ -97,16 +97,17 @@ export default function Credits() {
           Stockfish developers. It&apos;s free software under the GNU General Public License v3, served from this site with its licence at{" "}
           <a href="/engine/COPYING.txt">/engine/COPYING.txt</a>. Engine source is available from the Stockfish.js repository.
           This website&apos;s own source code is free software under the GPL v3 or later, at{" "}
-          <a href={SOURCE_URL}>{SOURCE_URL.replace("https://", "")}</a>.
+          <a href={SOURCE_URL}>this fork</a>. It is based on <a href={UPSTREAM_URL}>the original what’sthisposition</a> by{" "}
+          <a href="https://ayushman.rocks">Ayushman Chaudhuri</a>.
         </p>
 
         <h2>Pieces, type and libraries</h2>
         <p>
           Piece set: “mpchess” by Maxime Chupin (GPL-3.0+), as distributed with <a href="https://github.com/lichess-org/lila">Lichess</a>.
           Type: Archivo by Omnibus-Type (SIL Open Font License).
-          The 3D knight on the home page: from <a href="https://polyhaven.com/a/chess_set">“Chess Set”</a> by Riley Queen on Poly Haven (CC0).
+          The original project’s 3D knight: from <a href="https://polyhaven.com/a/chess_set">“Chess Set”</a> by Riley Queen on Poly Haven (CC0).
           3D: three.js and React Three Fiber (MIT). Move generation:{" "}
-          <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2-Clause). Flags on the home page:{" "}
+          <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2-Clause). The original project’s flags:{" "}
           <a href="https://gitlab.com/catamphetamine/country-flag-icons">country-flag-icons</a> (MIT).
         </p>
       </main>

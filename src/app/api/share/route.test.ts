@@ -14,10 +14,10 @@ const summary = { white: "A", black: "B", result: "*", as: "w", accuracy: { w: 9
 let ip = 0;
 const post = (body: unknown, headers: Record<string, string> = {}) =>
   POST(
-    new Request("https://www.whatsthisposition.com/api/share", {
+    new Request("https://chess.example.org/api/share", {
       method: "POST",
       body: typeof body === "string" ? body : JSON.stringify(body),
-      headers: { "content-type": "application/json", origin: "https://www.whatsthisposition.com", "x-forwarded-for": `203.0.113.${ip++}`, ...headers },
+      headers: { "content-type": "application/json", origin: "https://chess.example.org", "x-forwarded-for": `203.0.113.${ip++}`, ...headers },
     }),
   );
 
@@ -27,7 +27,7 @@ describe("POST /api/share", () => {
     const r = await post({ pgn: PGN, as: "w", depth: 14, data, summary });
     expect(r.status).toBe(200);
     const { id, url } = await r.json();
-    expect(url).toMatch(new RegExp(`/r/${id}$`));
+    expect(url).toBe(`https://chess.example.org/r/${id}`);
     expect(JSON.parse(kv.get(`share-local:${id}`)!)).toMatchObject({ pgn: PGN, as: "w", depth: 14, data, summary: { white: "A" } });
   });
 

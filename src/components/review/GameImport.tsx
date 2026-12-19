@@ -8,7 +8,6 @@ import type { Color } from "@/lib/chess/types";
 import { profileLink, type GameSummary, type Site } from "@/lib/review/importers";
 import { forgetPlayer, isNewGame, markReviewed, rememberPlayer, rememberedPlayer, reviewedGames } from "@/lib/review/player";
 import { PgnError, parseGame, splitGames, type ParsedGame } from "@/lib/review/pgn";
-import { CLASSIC_GAMES } from "@/lib/review/samples";
 import { warmReview } from "@/lib/review/warm";
 
 export type ImportSource = "chesscom" | "lichess" | "pgn";
@@ -365,16 +364,6 @@ export function GameImport({ onGame: openGame, initialSource, compact = false }:
         </ul>
       )}
 
-      {!compact && (
-        <div className="dock-row">
-          <span className="small muted">Try a classic:</span>
-          {CLASSIC_GAMES.map((g) => (
-            <button key={g.id} className="chip" onClick={() => open(g.pgn)}>
-              {g.name}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

@@ -17,7 +17,7 @@ if (!out) {
 }
 const WANT = Number(playersArg ?? 1500);
 const COUNTRIES = (countriesArg ?? "SG,NZ,IE,NO,PT,AR,ZA,PH").split(",");
-const headers = { "User-Agent": "whatsthisposition evaluation (+https://whatsthisposition.com)" };
+const headers = { "User-Agent": "whatsthisposition evaluation (+https://github.com/notAkki/whatsthisposition)" };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(url, tries = 4) {

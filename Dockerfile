@@ -13,7 +13,7 @@ RUN npm ci
 FROM node:22-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 NEXT_OUTPUT=standalone
-# The public address, baked into page metadata at build time (defaults to whatsthisposition.com).
+# The public address, baked into page metadata at build time (defaults to http://localhost:3000).
 ARG NEXT_PUBLIC_SITE_URL=
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 COPY --from=deps /app/node_modules ./node_modules

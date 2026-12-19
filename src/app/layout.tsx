@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { PageVeil } from "@/components/PageVeil";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { UsageTracker } from "@/components/UsageTracker";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/brand";
-import { OG_IMAGE } from "@/lib/seo";
 import { DEFAULT_THEME, THEME_BG, THEME_SCRIPT } from "@/lib/theme";
 import { INSTALL_SCRIPT } from "@/lib/install";
 import { DOM_GUARD_SCRIPT } from "@/lib/domGuard";
@@ -24,6 +22,8 @@ const archivo = localFont({
 
 const TITLE = `${SITE_TAGLINE} · ${SITE_NAME}`;
 
+const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: SITE_NAME };
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: TITLE, template: `%s · ${SITE_NAME}` },
@@ -42,14 +42,10 @@ export const metadata: Metadata = {
     "PGN analysis",
     "chess position from screenshot",
   ],
-  authors: [{ name: "Ayushman Chaudhuri", url: "https://ayushman.rocks" }],
-  creator: "Ayushman Chaudhuri",
   category: "games",
   alternates: { canonical: "/" },
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
-  // Search Console's HTML-tag check, when the owner sets the token in the project's env.
-  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
   openGraph: {
     type: "website",
     url: SITE_URL,
@@ -81,7 +77,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {/* Without JavaScript nothing starts the loading logo (see .veil-play), so it plays at once. */}
         <noscript dangerouslySetInnerHTML={{ __html: "<style>.veil-boot .veil-inner, .veil-boot .veil-inner * { animation-play-state: running !important; }</style>" }} />
-        <PageVeil />
         {children}
         <SiteAnalytics />
         <UsageTracker />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/Link";
 import { useRouter } from "next/navigation";
 import { EMPTY_CASTLING, parseFen, setupFromFen, setupToFen, START_FEN, validateSetup } from "@/lib/chess/fen";
@@ -14,12 +14,9 @@ import { recordGame } from "@/lib/history/store";
 import { countUse, type UsageSource } from "@/lib/usage";
 import type { FinishedReview } from "./review/useReview";
 import { SITE_NAME } from "@/lib/brand";
-import { AddToChrome } from "./AddToChrome";
 import { Logo } from "./Logo";
-import { showPageChange } from "./PageVeil";
-import { SiteCredit, SiteFooter } from "./SiteLinks";
 import { ThemeToggle } from "./ThemeToggle";
-import { Home, type HomeVariant } from "./home/Home";
+import { Home } from "./home/Home";
 import workspaceStyles from "./home/Workspace.module.css";
 import { SetupView } from "./setup/SetupView";
 import { AnalysisView } from "./analysis/AnalysisView";
@@ -27,7 +24,7 @@ import { ReviewView } from "./review/ReviewView";
 
 type Stage = "home" | "setup" | "analysis" | "review";
 
-/** The review page: a game opened on the home page (or a landing page) is reviewed at this address. */
+/** The review page: a game opened on the home page is reviewed at this address. */
 const REVIEW_PATH = "/review";
 
 /** A game to open straight into its review: from a #review link, or a shared review's page (/r/[id]). */
@@ -60,16 +57,14 @@ function linkedPosition(): PositionSetup | null {
 }
 
 /**
- * The app: the home page and every screen it leads to. A landing page passes its own hero
- * (`variant`) and sections (`children`), shown in place of the home page's; a shared review's
- * page passes the game (`shared`), which opens straight into its review.
+ * The workspace and its tools. A shared review supplies its game and opens it directly.
  *
  * A game's review is a page of its own: opening one goes to /review (a shared review stays at its
  * own address), so the browser's Back button returns to where the game was picked, and a reload
  * shows the same game again (kept in the tab, `lib/review/kept.ts`). A position deep-analysed from
  * the review adds ?fen= to the review's address; Back returns to the review.
  */
-export function Studio({ variant, children, shared: given }: { variant?: HomeVariant; children?: ReactNode; shared?: SharedGame }) {
+export function Studio({ shared: given }: { shared?: SharedGame }) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("home");
   const [setup, setSetup] = useState<PositionSetup>(() => setupFromFen(START_FEN));
@@ -81,20 +76,15 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
   const [game, setGame] = useState<Reviewed | null>(null);
   const [reviewOrientation, setReviewOrientation] = useState<Color>("w");
   const [reviewScroll, setReviewScroll] = useState(0);
-  // On the home page the hero carries the logo: the top bar's appears once it scrolls away.
-  const [atHero, setAtHero] = useState(true);
   // This page's own addresses, read on first load: its home (the review page's is the home page)
   // and, on a shared review's page, the shared game's.
   const paths = useRef<{ home: string; given?: string }>({ home: "/" });
 
-  // Every change of stage is a page change: it runs under the loading veil.
   const go = (s: Stage, also?: () => void) => {
     if (stage === "review") setReviewScroll(window.scrollY);
-    showPageChange(() => {
-      also?.();
-      setStage(s);
-      window.scrollTo({ top: 0 });
-    });
+    also?.();
+    setStage(s);
+    window.scrollTo({ top: 0 });
   };
 
   /**
@@ -104,19 +94,17 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
   const analyze = useCallback((s: PositionSetup, o?: Color, from?: UsageSource<"analysis">, nav: "replace" | "push" | "none" = "replace") => {
     const f = setupToFen(s);
     if (nav !== "none") countUse("analysis", from);
-    showPageChange(() => {
-      setSetup(s);
-      setFen(f);
-      setOrientation(o ?? s.turn ?? "w");
-      setRunId((r) => r + 1);
-      setStage("analysis");
-      window.scrollTo({ top: 0 });
-      if (nav === "none") return;
-      const url = new URL(window.location.href);
-      url.searchParams.set("fen", f);
-      if (nav === "push") window.history.pushState({ fromReview: true }, "", url);
-      else window.history.replaceState(null, "", url);
-    });
+    setSetup(s);
+    setFen(f);
+    setOrientation(o ?? s.turn ?? "w");
+    setRunId((r) => r + 1);
+    setStage("analysis");
+    window.scrollTo({ top: 0 });
+    if (nav === "none") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("fen", f);
+    if (nav === "push") window.history.pushState({ fromReview: true }, "", url);
+    else window.history.replaceState(null, "", url);
   }, []);
 
   /** Shows a game's review, reviewed at `at`; `push` adds the review page to the browser's history. */
@@ -162,6 +150,7 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
     const path = window.location.pathname;
     paths.current = given ? { home: "/", given: path } : { home: path === REVIEW_PATH ? "/" : path };
     const position = linkedPosition();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- startup reads the browser-only URL
     if (position) analyze(position, undefined, "link");
     if (given) {
       if (openGiven(given, path, undefined, !!position)) countUse("review", "link");
@@ -206,11 +195,10 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
         return;
       }
       if (game && path === game.at) {
-        if (stage !== "review")
-          showPageChange(() => {
-            setStage("review");
-            requestAnimationFrame(() => window.scrollTo({ top: reviewScroll }));
-          });
+        if (stage !== "review") {
+          setStage("review");
+          requestAnimationFrame(() => window.scrollTo({ top: reviewScroll }));
+        }
         return;
       }
       // A review page whose game has since been replaced by another: open its own again.
@@ -280,12 +268,10 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
     if (!game) return;
     // Analysing a position from the review: the review is the page before this one.
     if (window.history.state?.fromReview) return window.history.back();
-    showPageChange(() => {
-      setStage("review");
-      requestAnimationFrame(() => window.scrollTo({ top: reviewScroll }));
-      if (window.location.pathname === game.at) window.history.replaceState(null, "", game.at);
-      else window.history.pushState(null, "", game.at);
-    });
+    setStage("review");
+    requestAnimationFrame(() => window.scrollTo({ top: reviewScroll }));
+    if (window.location.pathname === game.at) window.history.replaceState(null, "", game.at);
+    else window.history.pushState(null, "", game.at);
   };
 
   const home = () => {
@@ -299,24 +285,15 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
     });
   };
 
-  const landingHome = stage === "home" && !!variant;
-  const workspaceHome = stage === "home" && !variant;
-  const toolbar = landingHome
-    ? `topbar topbar-home${atHero ? " topbar-hero" : ""}${game ? " topbar-back" : ""}`
-    : `topbar topbar-app${stage === "analysis" ? " topbar-crowded" : ""}${workspaceHome ? ` ${workspaceStyles.toolbar}` : ""}`;
+  const workspaceHome = stage === "home";
+  const toolbar = `topbar topbar-app${stage === "analysis" ? " topbar-crowded" : ""}${workspaceHome ? ` ${workspaceStyles.toolbar}` : ""}`;
 
   return (
     <div className="shell">
       <header className={toolbar}>
-        {landingHome ? (
-          <Link className="topbar-brand" href="/" aria-label={`${SITE_NAME} home`}>
-            <Logo size={34} animate={false} />
-          </Link>
-        ) : (
-          <button className="topbar-brand" onClick={home} aria-label={`${SITE_NAME} home`}>
-            <Logo size={34} animate={false} />
-          </button>
-        )}
+        <button className="topbar-brand" onClick={home} aria-label={`${SITE_NAME} home`}>
+          <Logo size={34} animate={false} />
+        </button>
         <nav className="topbar-nav" aria-label="Site">
           {game && stage !== "review" && (
             <button className="btn btn-sm btn-primary" onClick={backToReview}>
@@ -335,30 +312,18 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
               {stage === "review" ? "New game" : "New position"}
             </button>
           )}
-          {landingHome && (
-            <AddToChrome from="header" className="btn btn-sm navlink-wide topbar-ext">
-              Add to Chrome
-            </AddToChrome>
-          )}
           <Link className={workspaceHome ? "navlink" : "navlink navlink-wide"} href="/puzzles">
             Puzzles
           </Link>
-          {landingHome && (
-            <Link className="navlink navlink-wide navlink-how" href="/credits">
-              How it works
-            </Link>
-          )}
           <Link className={workspaceHome ? "navlink" : "navlink navlink-wide navlink-history"} href="/history">
             History
           </Link>
-          {landingHome && <SiteCredit className="navlink navlink-wide navlink-credit" />}
           <ThemeToggle />
         </nav>
       </header>
 
       {stage === "home" && (
         <Home
-          onHero={setAtHero}
           onGame={reviewNew}
           onPhoto={(f) => {
             setPhoto(f);
@@ -378,11 +343,7 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
             setSetup(setupFromFen(START_FEN));
             go("setup");
           }}
-          onSample={(f) => analyze(setupFromFen(f), undefined, "sample")}
-          variant={variant}
-        >
-          {children}
-        </Home>
+        />
       )}
 
       {stage === "setup" && (
@@ -408,7 +369,6 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
             onDone={keepDone}
             onReviewed={onReviewed}
             active={stage === "review"}
-            showInvite={!!given}
             depth={game.depth}
             finished={game.finished}
           />
@@ -419,7 +379,6 @@ export function Studio({ variant, children, shared: given }: { variant?: HomeVar
         <AnalysisView key={`${fen}-${runId}`} fen={fen} orientation={orientation} onOrientation={setOrientation} onEdit={() => go("setup")} />
       )}
 
-      {landingHome && <SiteFooter />}
     </div>
   );
 }

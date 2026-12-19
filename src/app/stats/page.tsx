@@ -440,21 +440,6 @@ function Overview({ d, q }: { d: Dashboard; q: Query }) {
             </a>
             .
           </p>
-          <p className="small muted">
-            More: referrers, pages and devices in{" "}
-            <a className="st-link" href="https://vercel.com/clipcontext/whatsthisposition/analytics" target="_blank" rel="noopener">
-              Vercel Web Analytics
-            </a>
-            ; installs, uninstalls and weekly users in the{" "}
-            <a className="st-link" href="https://chrome.google.com/webstore/devconsole" target="_blank" rel="noopener">
-              Chrome Web Store dashboard
-            </a>
-            ; searches in{" "}
-            <a className="st-link" href="https://search.google.com/search-console?resource_id=sc-domain:whatsthisposition.com" target="_blank" rel="noopener">
-              Google Search Console
-            </a>
-            .
-          </p>
         </Card>
       </Section>
     </>

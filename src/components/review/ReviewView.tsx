@@ -7,7 +7,6 @@ import { PlayBoard } from "../PlayBoard";
 import { Icon } from "../Icon";
 import { DrawMark, OutcomeMark } from "./OutcomeMark";
 import type { BoardStamp } from "../BoardStage";
-import { Invite } from "./Invite";
 import { kingSquare } from "@/lib/chess/board";
 import { gameOutcome } from "@/lib/review/gameOutcome";
 import { PlayerRow } from "./PlayerRow";
@@ -46,7 +45,6 @@ interface Props {
   onDeep: (fen: string) => void;
   /** False while the review is kept alive behind another screen (no keyboard handling). */
   active: boolean;
-  showInvite?: boolean;
   /** The search depth to start at (a link from the extension carries its own); else the default. */
   depth?: number;
   /** A review the extension already ran: shown at once instead of searching again. */
@@ -148,7 +146,7 @@ function ScoreRows({ accuracy, performance }: { accuracy: Record<Color, number |
   );
 }
 
-export function ReviewView({ game, orientation, onOrientation, onDeep, active, showInvite, depth, finished, onDone, onReviewed }: Props) {
+export function ReviewView({ game, orientation, onOrientation, onDeep, active, depth, finished, onDone, onReviewed }: Props) {
   const [depthIdx, setDepthIdx] = useState(() => depthIndex(depth));
   const [run, setRun] = useState(0);
   const r = useReview(game, REVIEW_DEPTHS[depthIdx].depth, run, finished);
@@ -591,7 +589,6 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, s
       </div>
 
       <aside className="desk rv-desk" aria-label="Game review">
-        {showInvite && overview && <Invite />}
         {!overview && (
           <div className="rv-toolbar">
             <button type="button" className="step-btn rv-icon" aria-label="Game overview" title="Game overview" onClick={() => {

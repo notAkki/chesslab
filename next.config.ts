@@ -63,9 +63,6 @@ const nextConfig: NextConfig = {
     const removed = [
       { source: "/openings", destination: "/", permanent: true },
       { source: "/openings/:path*", destination: "/", permanent: true },
-      // A reviewed game's card was a prerendered route until 2026-11-20; it is a static file now
-      // (scripts/build-cards.mjs), so link previews already made keep their picture.
-      { source: "/games/:slug/opengraph-image", destination: "/cards/:slug.png", permanent: true },
     ];
     return productionSite ? [...removed, { source: "/:path*", has: [{ type: "host", value: ".*\\.vercel\\.app" }], destination: `${productionSite}/:path*`, permanent: true }] : removed;
   },
@@ -77,7 +74,6 @@ const nextConfig: NextConfig = {
       // Static assets: versioned by the pinned packages and the build scripts; cache them.
       { source: "/engine/:file*", headers: cache(86400) },
       { source: "/pieces/:file*", headers: cache(604800) },
-      { source: "/cards/:file*", headers: cache(604800) },
       // The home page's flags (scripts/build-flags.mjs): a new list is a new file name.
       { source: "/flags/:file*", headers: cache(604800) },
       { source: "/models/:file*", headers: cache(604800) },
