@@ -13,17 +13,16 @@ import { PlayerRow } from "./PlayerRow";
 import { playerState } from "./playerState";
 import { useLiveLines } from "../useLiveLines";
 import { EvalBar, EvalChip } from "../analysis/bits";
-import { VariationBar } from "../analysis/VariationBar";
 import { placementFromFen } from "@/lib/chess/fen";
 import { other, type Color, type Square } from "@/lib/chess/types";
 import type { Evaluation } from "@/lib/engine/score";
 import { emptyMarks, type Marks } from "@/lib/facts/types";
 import { CLASS_INFO, CLASS_ORDER, KEY_MOMENT_CLASSES, type ClassifiedMove, type MoveClass, type PositionAnalysis } from "@/lib/review/classify";
 import { explainOpening, explainReviewMove } from "@/lib/review/explain";
-import { placeMoves, positionKey, stepSelection, type SideLine } from "@/lib/review/lines";
+import { movesFrom, placeMoves, positionKey, stepSelection, type SideLine } from "@/lib/review/lines";
 import type { GameMove, ParsedGame } from "@/lib/review/pgn";
 import { classifyLine, lineChecks, quietMoves, tally, type ClassifyCache, type GameReview } from "@/lib/review/review";
-import { buildVariation, fenAtPly, moveAtPly, navigate, type NavAction, type Variation } from "@/lib/variation";
+import { buildVariation, fenAtPly, formatLine, moveAtPly, navigate, type NavAction, type Variation } from "@/lib/variation";
 import { ClassIcon } from "./ClassIcon";
 import { EvalGraph } from "./EvalGraph";
 import { PeekOrientation } from "../peek/Peek";
@@ -189,6 +188,16 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
   // the review's), and their moves are labelled by the same rules as the game's.
   const la = useLineAnalysis(active);
   const sideLine = side ? (lines.find((l) => l.id === side.id) ?? null) : null;
+  const previewVariation = line?.variation;
+  const previewAnchor = line?.anchor;
+  const previewBranch = useMemo((): SideLine | null => {
+    if (!previewVariation || !previewAnchor) return null;
+    const { from, prefix } = previewAnchor;
+    const moves = movesFrom(fenOf(game, from), [...prefix, ...previewVariation.moves.map((move) => move.uci)], from);
+    return moves ? { id: 0, from, moves } : null;
+  }, [game, previewVariation, previewAnchor]);
+  const previewIndex = line ? (previewAnchor?.prefix.length ?? 0) + line.ply : 0;
+
   const positionIn = useCallback(
     (l: SideLine) =>
       (k: number): PositionAnalysis | null => {
@@ -213,6 +222,10 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
   // The game is heard of once its review is finished (finished here, or it arrived finished),
   // and again when the review is re-run at another depth.
   useReviewed(r.status, r.accuracy, r.review, r.positions, r.bookSettled, depthNow, onReviewed);
+  const previewLabels = useMemo(
+    () => previewBranch ? classifyLine(game, previewBranch, positionIn(previewBranch), r.book, r.review) : [],
+    [game, previewBranch, positionIn, r.book, r.review],
+  );
   const lineLabels = useMemo(() => {
     const out = new Map<number, ClassifiedMove[]>();
     for (const l of lines) out.set(l.id, classifyLine(game, l, positionIn(l), r.book, r.review, cacheFor(lineCaches, l.id)));
@@ -222,11 +235,21 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
   // the review's depth, deeper around tactical labels, and the quiet move behind a sacrifice.
   const lineRequests = useMemo((): LineRequest[] => {
     const out: LineRequest[] = [];
-    const order = sideLine ? [sideLine, ...lines.filter((l) => l !== sideLine)] : lines;
+    const sideOrder = sideLine ? [sideLine, ...lines.filter((l) => l !== sideLine)] : lines;
+    const order = previewBranch ? [previewBranch, ...sideOrder] : sideOrder;
     for (const l of order) {
       const fenAt = (k: number) => (k === 0 ? fenOf(game, l.from) : l.moves[k - 1].fenAfter);
-      for (let k = 1; k <= l.moves.length; k++) out.push({ key: positionKey(fenAt(k)), fen: fenAt(k), depth: depthNow });
-      const checks = lineChecks(game, l, lineLabels.get(l.id) ?? [], positionIn(l), r.review, depthNow + VERIFY_EXTRA);
+      const requestPosition = (k: number) => {
+        const fen = fenAt(k);
+        out.push({ key: positionKey(fen), fen, depth: depthNow });
+      };
+      if (l === previewBranch && previewIndex > 0) {
+        if (previewIndex > 1 || !r.positions[l.from]) requestPosition(previewIndex - 1);
+        requestPosition(previewIndex);
+      }
+      for (let k = 1; k <= l.moves.length; k++) requestPosition(k);
+      const labels = l === previewBranch ? previewLabels : lineLabels.get(l.id) ?? [];
+      const checks = lineChecks(game, l, labels, positionIn(l), r.review, depthNow + VERIFY_EXTRA);
       for (const k of checks.deeper) out.push({ key: positionKey(fenAt(k)), fen: fenAt(k), depth: depthNow + VERIFY_EXTRA });
       for (const k of checks.quiet) {
         const m = l.moves[k];
@@ -235,15 +258,19 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
       }
     }
     return out;
-  }, [lines, sideLine, game, lineLabels, positionIn, r.review, depthNow]);
+  }, [lines, sideLine, previewBranch, previewIndex, previewLabels, game, lineLabels, positionIn, r.positions, r.review, depthNow]);
   const want = la.want;
   useEffect(() => want(lineRequests), [want, lineRequests]);
 
-  // The move the card, stamp and arrows are about: the side line's, else the game's.
+  // The card follows the selected preview, side line, or recorded move.
   const sideLabels = sideLine ? (lineLabels.get(sideLine.id) ?? []) : [];
   const sideMove = sideLine && side ? sideLine.moves[side.ply - 1] : undefined;
-  const shown: ClassifiedMove | undefined = sideLine && side ? sideLabels[side.ply - 1] : cm;
-  const shownPrev = sideLine && side ? (side.ply > 1 ? sideLabels[side.ply - 2] : moves[sideLine.from - 1]) : moves[ply - 2];
+  const previewMove = line && line.ply > 0 ? line.variation.moves[line.ply - 1] : undefined;
+  const shownMove = line ? previewMove : sideMove ?? gm;
+  const shown: ClassifiedMove | undefined = line ? (previewMove ? previewLabels[previewIndex - 1] : undefined) : side ? sideLabels[side.ply - 1] : cm;
+  const shownPrev = line && previewBranch
+    ? (previewIndex > 1 ? previewLabels[previewIndex - 2] : moves[previewBranch.from - 1])
+    : sideLine && side ? (side.ply > 1 ? sideLabels[side.ply - 2] : moves[sideLine.from - 1]) : moves[ply - 2];
   const story = useMemo(() => (shown ? explainReviewMove(shown, shownPrev) : null), [shown, shownPrev]);
   // The deeper explanation waits until the review has finished, so it doesn't slow the engines down.
   const reasoning = useMoveReasoning(shown, active && !overview && r.status === "done");
@@ -312,6 +339,8 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
       if (line) {
         if (e.key === "ArrowRight") navLine("next");
         else if (e.key === "ArrowLeft") navLine("prev");
+        else if (e.key === "Home") navLine("first");
+        else if (e.key === "End") navLine("last");
         else if (e.key === "Escape") setLine(null);
         else return;
       } else if (side && sideLine) {
@@ -349,12 +378,12 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
   // Keep the selected game or side-line move visible without moving the board.
   useEffect(() => {
     const strip = stripRef.current;
-    const selector = side ? `[data-side="${side.id}-${side.ply}"]` : `[data-ply="${ply}"]`;
+    const selector = line ? `[data-preview="${line.ply}"]` : side ? `[data-side="${side.id}-${side.ply}"]` : `[data-ply="${ply}"]`;
     const item = strip?.querySelector<HTMLElement>(selector);
     if (!strip || !item || strip.scrollWidth <= strip.clientWidth) return;
     const offset = item.getBoundingClientRect().left - strip.getBoundingClientRect().left;
     strip.scrollTo({ left: strip.scrollLeft + offset - (strip.clientWidth - item.offsetWidth) / 2 });
-  }, [ply, side]);
+  }, [ply, side, line]);
 
   useEffect(() => {
     const strip = stripRef.current;
@@ -373,7 +402,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
       strip.removeEventListener("scroll", update);
       resize.disconnect();
     };
-  }, [lines]);
+  }, [lines, line?.variation]);
 
   // What the board shows: a line being previewed, a side line, or the game position.
   const boardFen = line ? fenAtPly(line.variation, line.ply) : sideMove ? sideMove.fenAfter : gm ? gm.fenAfter : game.startFen;
@@ -462,11 +491,16 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
     revealBoard();
   };
 
-  const playLine = (title: string, fen: string, pv: string[], e: Evaluation) => {
-    const v = buildVariation(fen, pv, 16);
-    if (!v.moves.length) return;
+  const playLine = (title: string, fen: string, pv: string[], e: Evaluation, upto = 1) => {
+    const previewMoves = line?.variation.moves.slice(0, line.ply) ?? [];
+    const key = positionKey(fen);
+    const parentIndex = previewMoves.findLastIndex((move) => positionKey(move.fenAfter) === key);
+    const continuation = line && (parentIndex >= 0 || positionKey(line.variation.startFen) === key) ? line : null;
+    const prefix = continuation ? previewMoves.slice(0, parentIndex + 1) : [];
+    const v = buildVariation(continuation?.variation.startFen ?? fen, [...prefix.map((m) => m.uci), ...pv], prefix.length + 16);
+    if (v.moves.length <= prefix.length) return;
     setPlayUntil(null);
-    setLine({ title, variation: v, ply: 1, eval: e, anchor: anchorFor(fen) });
+    setLine({ title, variation: v, ply: Math.min(prefix.length + upto, v.moves.length), eval: e, anchor: continuation ? continuation.anchor : anchorFor(fen) });
     setHover(null);
     setAnimKey((k) => k + 1);
     revealBoard();
@@ -509,11 +543,38 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
     : null;
   const overviewDetails = [outcome?.kind === "draw" ? null : game.result, opening, gameDate].filter(Boolean).join(" · ");
 
+  const previewPlyOnGame = line?.anchor?.from ?? recordedPly;
+  const previewPlyOnSide = line?.anchor?.prefix.length ?? 0;
+  const previewStrip = line && (
+    <div className="rv-inline-variation rv-inline-preview" role="group" aria-label={line.title}>
+      <button type="button" className={`rv-strip-mv ${line.ply === 0 ? "rv-strip-on" : ""}`}
+        data-preview={0} aria-current={line.ply === 0 || undefined}
+        onClick={() => navLine("first")} aria-label="Start of engine preview" title={line.title}>
+        <Icon name="engine" />
+      </button>
+      {formatLine(line.variation).map(({ label, ply: previewStep }) => (
+        <button type="button" key={previewStep} data-preview={previewStep}
+          className={`rv-strip-mv ${line.ply === previewStep ? "rv-strip-on" : ""}`}
+          aria-current={line.ply === previewStep || undefined}
+          onClick={() => navLine({ goto: previewStep })}>
+          {label}
+        </button>
+      ))}
+      <button type="button" className="rv-strip-mv rv-strip-return" onClick={() => setLine(null)}
+        aria-label="Close engine preview" title="Close engine preview">
+        <Icon name="return" />
+      </button>
+    </div>
+  );
+
   const variationStrip = sideLine && (
     <div className="rv-inline-variation" role="group" aria-label="Variation moves">
       {sideLine.moves.map((move, i) => (
-        <StripMove key={move.ply} move={move} classified={sideLabels[i]} index={i}
-          lineId={sideLine.id} selected={side?.ply === i + 1} onPick={() => pick(sideLine.id, i + 1)} />
+        <Fragment key={move.ply}>
+          <StripMove move={move} classified={sideLabels[i]} index={i}
+            lineId={sideLine.id} selected={!line && side?.ply === i + 1} onPick={() => pick(sideLine.id, i + 1)} />
+          {previewPlyOnSide === i + 1 && previewStrip}
+        </Fragment>
       ))}
       <button type="button" className="rv-strip-mv rv-strip-return" onClick={() => go(sideLine.from)} aria-label="Back to game" title="Back to game">
         <Icon name="return" />
@@ -521,20 +582,28 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
     </div>
   );
 
+  const atNavStart = line ? line.ply === 0 : ply === 0 && !side;
+  const atNavEnd = line ? line.ply === line.variation.moves.length
+    : side && sideLine ? side.ply >= sideLine.moves.length : ply === n;
+  const firstLabel = line ? "Start of engine preview" : side ? "Back to the game" : "Start of game";
+  const lastLabel = line ? "End of engine preview" : side ? "End of your line" : "End of game";
+
   const view = (
     <main className="review" ref={reviewRef}>
       <div className="rv-board-slot">
         <section className="board-col rv-board" aria-label="Board">
           <div className="rv-strip-frame">
             <div className="rv-strip" ref={stripRef} role="group" aria-label="Moves" translate="no">
-              <button data-ply={0} className={`rv-strip-mv ${ply === 0 && !side ? "rv-strip-on" : ""}`} onClick={() => go(0)} aria-label="Start position" title="Start position" aria-current={(ply === 0 && !side) || undefined}>
+              <button data-ply={0} className={`rv-strip-mv ${ply === 0 && !side && !line ? "rv-strip-on" : ""}`} onClick={() => go(0)} aria-label="Start position" title="Start position" aria-current={(ply === 0 && !side && !line) || undefined}>
                 <Icon name="start" />
               </button>
+              {previewPlyOnGame === 0 && !previewPlyOnSide && previewStrip}
               {sideLine?.from === 0 && variationStrip}
               {game.moves.map((move, i) => (
                 <Fragment key={move.ply}>
                   <StripMove move={move} classified={moves[i]} index={i}
-                    selected={!side && ply === i + 1} onPick={() => go(i + 1)} />
+                    selected={!side && !line && ply === i + 1} onPick={() => go(i + 1)} />
+                  {previewPlyOnGame === i + 1 && !previewPlyOnSide && previewStrip}
                   {sideLine?.from === i + 1 && variationStrip}
                 </Fragment>
               ))}
@@ -556,7 +625,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
                 : null}
               stamp={outcomeStamps.some(badge => badge.sq === stamp?.sq) ? null : stamp}
               outcomeStamps={outcomeStamps}
-              label={sideMove ? `Your line, after ${moveName(sideMove)}` : `Game position after ${gm ? moveName(gm) : "the start"}`}
+              label={line ? `${line.title}, ${boardMove ? `after ${moveName(boardMove)}` : "starting position"}` : sideMove ? `Your line, after ${moveName(sideMove)}` : `Game position after ${gm ? moveName(gm) : "the start"}`}
               dimPieces={!!hover}
             />
           </div>
@@ -575,26 +644,28 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
             }}>
               <Icon name="overview" />
             </button>
-            {!line && (
-              <div className="rv-nav" role="group" aria-label={sideLine && side ? "Move through your line" : "Move through the game"}>
-                <button className="step-btn rv-icon" onClick={() => go(sideLine?.from ?? 0)} disabled={ply === 0 && !side} aria-label={side ? "Back to the game" : "Start of game"} title={side ? "Back to the game" : "Start of game"}>
-                  <Icon name="first" />
-                </button>
-                <button className="step-btn rv-icon" onClick={() => side ? step(-1) : go(ply - 1)} disabled={ply === 0 && !side} aria-label="Previous move" title="Previous move">
-                  <Icon name="previous" />
-                </button>
-                <button type="button" className="step-btn rv-icon rv-icon-primary" onClick={() => setPlayUntil(playUntil === null ? nextKeyMoment?.move.ply ?? n : null)}
-                  disabled={playUntil === null && (!!side || r.status !== "done" || ply >= n)} aria-label={playLabel} title={playLabel}>
-                  <Icon name={playUntil === null ? "play" : "pause"} />
-                </button>
-                <button className="step-btn rv-icon" onClick={() => side ? step(1) : go(ply + 1)} disabled={side && sideLine ? side.ply >= sideLine.moves.length : ply === n} aria-label="Next move" title="Next move">
-                  <Icon name="next" />
-                </button>
-                <button className="step-btn rv-icon" onClick={() => sideLine ? pick(sideLine.id, sideLine.moves.length) : go(n)} disabled={side && sideLine ? side.ply >= sideLine.moves.length : ply === n} aria-label={side ? "End of your line" : "End of game"} title={side ? "End of your line" : "End of game"}>
-                  <Icon name="last" />
-                </button>
-              </div>
-            )}
+            <button type="button" className="step-btn rv-icon rv-toolbar-return" disabled={!line && !side}
+              onClick={() => go(sideLine?.from ?? ply)} aria-label="Return to main line" title="Return to main line">
+              <Icon name="return" />
+            </button>
+            <div className="rv-nav" role="group" aria-label={line ? "Move through the engine preview" : side ? "Move through your line" : "Move through the game"}>
+              <button className="step-btn rv-icon" onClick={() => line ? navLine("first") : go(sideLine?.from ?? 0)} disabled={atNavStart} aria-label={firstLabel} title={firstLabel}>
+                <Icon name="first" />
+              </button>
+              <button className="step-btn rv-icon" onClick={() => line ? navLine("prev") : step(-1)} disabled={atNavStart} aria-label="Previous move" title="Previous move">
+                <Icon name="previous" />
+              </button>
+              <button type="button" className="step-btn rv-icon rv-icon-primary" onClick={() => setPlayUntil(playUntil === null ? nextKeyMoment?.move.ply ?? n : null)}
+                disabled={playUntil === null && (!!side || !!line || r.status !== "done" || ply >= n)} aria-label={playLabel} title={playLabel}>
+                <Icon name={playUntil === null ? "play" : "pause"} />
+              </button>
+              <button className="step-btn rv-icon" onClick={() => line ? navLine("next") : step(1)} disabled={atNavEnd} aria-label="Next move" title="Next move">
+                <Icon name="next" />
+              </button>
+              <button className="step-btn rv-icon" onClick={() => line ? navLine("last") : sideLine ? pick(sideLine.id, sideLine.moves.length) : go(n)} disabled={atNavEnd} aria-label={lastLabel} title={lastLabel}>
+                <Icon name="last" />
+              </button>
+            </div>
             <button type="button" className="step-btn rv-icon" aria-label="Flip board" title="Flip board" onClick={() => onOrientation(other(orientation))}>
               <Icon name="flip" />
             </button>
@@ -604,24 +675,20 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
           </div>
         )}
 
-        {!overview && line && (
-          <VariationBar variation={line.variation} ply={line.ply} onNav={navLine} evals={[]} title={line.title} onClose={() => setLine(null)} />
-        )}
-
         {!overview && <EvalGraph positions={r.positions} moves={moves} ply={ply} onPly={go} />}
 
         {!overview && finalPosition && endText && <p className="rv-end-result">{endText}</p>}
 
         {/* No card at the start position: there's no move to explain yet. */}
-        {!overview && (ply > 0 || side) && (
+        {!overview && shownMove && (
           <section className={`rv-card ${shown ? `rv-card-${shown.cls}` : ""}`} aria-live="polite" style={shown ? { ["--cls" as string]: CLASS_INFO[shown.cls].color } : undefined}>
             <SmoothHeight className="rv-card-body" keepHeight={reasoning?.status === "pending"}>
               {!shown || !story ? (
                 <>
                   <p className="eyebrow">
-                    {sideMove ? moveName(sideMove) : gm ? moveName(gm) : ""}
+                    {moveName(shownMove)}
                   </p>
-                  <p className="rv-headline muted">{sideMove ? "Stockfish is analysing your move…" : "The engine hasn\u2019t reached this move yet…"}</p>
+                  <p className="rv-headline muted">{line && !previewBranch ? "Analysis is unavailable for this preview." : line ? "Stockfish is analysing the preview move…" : sideMove ? "Stockfish is analysing your move…" : "The engine hasn\u2019t reached this move yet…"}</p>
                 </>
               ) : (
                 <>
@@ -753,15 +820,7 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
             lines={shownLines}
             depth={linesDepth}
             searching={linesSearching}
-            onPlay={(pv, upto) => {
-              const v = buildVariation(boardFen, pv, 16);
-              if (!v.moves.length) return;
-              setPlayUntil(null);
-              setLine({ title: "Engine line", variation: v, ply: Math.min(upto, v.moves.length), eval: shownLines.find((l) => l.pv === pv)?.eval ?? { kind: "cp", cp: 0 }, anchor: anchorFor(boardFen) });
-              setHover(null);
-              setAnimKey((k) => k + 1);
-              revealBoard();
-            }}
+            onPlay={(pv, upto) => playLine("Engine line", boardFen, pv, shownLines.find((l) => l.pv === pv)?.eval ?? { kind: "cp", cp: 0 }, upto)}
             onHover={setHover}
           />
         )}

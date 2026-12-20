@@ -5508,10 +5508,12 @@ a.btn {
 .review {
   --review-eval-width: 32px;
   --review-board-gap: 12px;
-  max-width: 1560px;
+  --review-max-width: 1560px;
+  --review-inline-padding: clamp(12px, 2.5vw, 32px);
+  max-width: var(--review-max-width);
   width: 100%;
   margin: 0 auto;
-  padding: 18px clamp(12px, 2.5vw, 32px) 48px;
+  padding: 18px var(--review-inline-padding) 48px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(400px, 500px);
   grid-template-areas: "board desk";
@@ -5554,7 +5556,9 @@ a.btn {
       var(--review-padding-top) + var(--review-bottom-space));
     --review-board-width: calc(100dvh - var(--review-chrome-height) +
       var(--review-eval-width) + var(--review-board-gap));
-    grid-template-columns: min(57%, 760px, max(220px, var(--review-board-width))) minmax(0, 1fr);
+    /* Size the board against the viewport so the right column absorbs the page scrollbar. */
+    --review-board-width-cap: calc((min(100vw, var(--review-max-width)) - 2 * var(--review-inline-padding)) * 0.57);
+    grid-template-columns: min(var(--review-board-width-cap), 760px, max(220px, var(--review-board-width))) minmax(0, 1fr);
     padding-top: var(--review-padding-top);
     min-height: calc(100dvh - var(--review-header-height));
   }
@@ -5685,11 +5689,16 @@ a.btn {
 }
 
 .rv-toolbar {
+  --rv-toolbar-gap: 5px;
+  --rv-toolbar-icon-width: 34px;
+  container-type: inline-size;
+  gap: var(--rv-toolbar-gap);
   flex-wrap: wrap;
   padding: 2px 0;
 }
 
 .rv-toolbar > .rv-nav {
+  gap: var(--rv-toolbar-gap);
   margin-inline: auto;
 }
 
@@ -5706,6 +5715,14 @@ a.btn {
 .rv-icon:hover:not(:disabled) {
   background: var(--slab-3);
   color: var(--bone);
+}
+
+.rv-toolbar .rv-icon {
+  width: min(var(--rv-toolbar-icon-width), calc((100cqw - 8 * var(--rv-toolbar-gap)) / 9));
+}
+
+.rv-toolbar-return:disabled {
+  visibility: hidden;
 }
 
 .rv-icon-primary,
@@ -6338,6 +6355,15 @@ a.btn {
 
 .rv-inline-variation .rv-strip-mv {
   border-radius: 999px;
+}
+
+.rv-inline-preview {
+  background: color-mix(in srgb, var(--slab-3) 78%, transparent);
+}
+
+.rv-inline-preview [data-preview="0"] svg {
+  width: 14px;
+  height: 14px;
 }
 
 .rv-strip .rv-strip-return {
@@ -8007,6 +8033,7 @@ a.btn {
   }
 
   .rv-toolbar {
+    --rv-toolbar-icon-width: 40px;
     position: sticky;
     top: 0;
     z-index: 5;
@@ -8031,13 +8058,8 @@ a.btn {
 }
 
 @media (max-width: 380px) {
-  .rv-toolbar,
-  .rv-nav {
-    gap: 3px;
-  }
-
-  .rv-toolbar .rv-icon {
-    width: clamp(30px, calc((100vw - 42px) / 8), 40px);
+  .rv-toolbar {
+    --rv-toolbar-gap: 3px;
   }
 }
 
