@@ -7,7 +7,6 @@ import type { ClassifiedMove, PositionAnalysis } from "@/lib/review/classify";
 import { gamePgn, type ParsedGame } from "@/lib/review/pgn";
 import { packReview } from "@/lib/review/share";
 import { summarize } from "@/lib/review/shareCard";
-import { countUse } from "@/lib/usage";
 
 type State = { kind: "making" } | { kind: "copied" | "ready"; url: string } | { kind: "error"; message: string };
 
@@ -38,11 +37,11 @@ export function ShareReview({ game, moves, positions, accuracy, as, depth, openi
         const out = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
         if (!res.ok || !out.url) throw new Error(out.error ?? "Couldn't make the link. Try again in a minute.");
         link = out.url;
-        countUse("share");
+
       }
       try {
         await navigator.clipboard.writeText(link);
-        countUse("share_to", "copy");
+
         setState({ kind: "copied", url: link });
       } catch {
         setState({ kind: "ready", url: link });

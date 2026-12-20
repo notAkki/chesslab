@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "@/components/Link";
-import { countUse } from "@/lib/usage";
 import { useRef, useState } from "react";
 import { parseFen, validateSetup } from "@/lib/chess/fen";
 import type { Color, PositionSetup } from "@/lib/chess/types";
@@ -96,7 +95,7 @@ function useHomeDrop({ onGame, onPhoto }: Pick<Props, "onGame" | "onPhoto">) {
     if (/\.pgn$|\.txt$/i.test(f.name) || f.type.startsWith("text/")) {
       try {
         const g = parseFirstGame(await f.text());
-        countUse("review", "file");
+
         onGame(g);
       } catch (e) {
         setDropError(e instanceof PgnError ? e.message : "That file couldn't be read as a game.");

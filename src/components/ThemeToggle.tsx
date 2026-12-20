@@ -13,7 +13,6 @@ import {
   type BoardPalette,
   type Theme,
 } from "@/lib/theme";
-import { countUse } from "@/lib/usage";
 
 /** The page theme in use (the default on the server). */
 export function useTheme(): Theme {
@@ -56,7 +55,7 @@ export function ThemeToggle() {
                   checked={theme === option}
                   onChange={() => {
                     setTheme(option);
-                    countUse("act", "theme");
+
                   }}
                 />
                 {PAGE_THEMES[option]}

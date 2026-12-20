@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: SITE_NAME,
     description: SITE_DESCRIPTION,
     id: "/",
-    start_url: "/?ref=app",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     categories: ["games", "education"],

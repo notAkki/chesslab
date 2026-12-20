@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "@/components/Link";
-import { IMPORT_ERRORS, IMPORT_SITES, countUse } from "@/lib/usage";
 import { useEffect, useRef, useState } from "react";
 import { parseFen } from "@/lib/chess/fen";
 import type { Color } from "@/lib/chess/types";
@@ -56,14 +55,8 @@ interface Listed {
  * Bring a game in: Chess.com / Lichess username or game link, or a pasted / uploaded PGN. The
  * address can hand it one too: `?game=<a game or profile link>`, or `?user=<name>&site=lichess`.
  */
-export function GameImport({ onGame: openGame, initialSource, compact = false }: Props) {
+export function GameImport({ onGame, initialSource, compact = false }: Props) {
   const [source, setSource] = useState<ImportSource>(initialSource ?? "chesscom");
-  const fromFile = useRef(false);
-  /** A review starts: counted (anonymously) by where the game came from. */
-  const onGame = (g: ParsedGame, orientation?: Color) => {
-    countUse("review", source === "pgn" ? (fromFile.current ? "file" : "pgn") : source);
-    openGame(g, orientation);
-  };
   const [user, setUser] = useState("");
   const [pgn, setPgn] = useState("");
   const [busy, setBusy] = useState(false);
@@ -72,15 +65,11 @@ export function GameImport({ onGame: openGame, initialSource, compact = false }:
   const [pgnGames, setPgnGames] = useState<ParsedGame[] | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
-  /** A game that couldn't be brought in: counted (anonymously) by where and why, never what was typed. */
-  const failed = (where: (typeof IMPORT_SITES)[number], why: (typeof IMPORT_ERRORS)[number]) => countUse("import_error", `${where}.${why}`);
-
-  const open = (text: string, orientation?: Color, where: (typeof IMPORT_SITES)[number] = fromFile.current ? "file" : "pgn") => {
+  const open = (text: string, orientation?: Color) => {
     try {
       onGame(parseGame(text), orientation);
     } catch (e) {
       setError(e instanceof PgnError ? e.message : "That game couldn't be read.");
-      failed(where, "unreadable");
     }
   };
 
@@ -104,21 +93,16 @@ export function GameImport({ onGame: openGame, initialSource, compact = false }:
     }
     const isLink = !profile && GAME_LINK.test(q);
     const url = isLink ? `/api/games?link=${encodeURIComponent(q)}` : `/api/games?site=${site}&user=${encodeURIComponent(q)}`;
-    const where = isLink ? "link" : site;
     try {
       const res = await fetch(url);
       const data = (await res.json()) as { ok: true; games: GameSummary[] } | { ok: false; message: string };
       if (!data.ok) {
         setError(data.message);
-        failed(where, res.status === 404 ? "notfound" : res.status === 429 ? "limited" : "failed");
       } else if (isLink && data.games[0]) {
-        countUse("lookup", "link");
-        open(data.games[0].pgn, undefined, "link");
+        open(data.games[0].pgn);
       } else if (!data.games.length) {
         setError("No recent standard games found for that player.");
-        failed(where, "empty");
       } else {
-        countUse("lookup", opts.welcome ? "back" : where);
         const before = rememberedPlayer();
         const same = before?.site === site && before.user.toLowerCase() === q.toLowerCase();
         rememberPlayer(site as Site, q);
@@ -128,7 +112,6 @@ export function GameImport({ onGame: openGame, initialSource, compact = false }:
       }
     } catch {
       setError("Couldn't reach the server. Check your connection and try again.");
-      failed(where, "offline");
     } finally {
       setBusy(false);
     }
@@ -169,7 +152,6 @@ export function GameImport({ onGame: openGame, initialSource, compact = false }:
     if (GAME_LINK.test(t) && !/\s/.test(t)) return void fetchGames(t);
     if (t.includes("/") && !/\d\./.test(t) && parseFen(t).ok) {
       setError("That's a single position (a FEN), not a game: analyse it as a single position instead.");
-      failed(fromFile.current ? "file" : "pgn", "unreadable");
       return;
     }
     const parts = splitGames(text);
@@ -188,7 +170,6 @@ export function GameImport({ onGame: openGame, initialSource, compact = false }:
     }
     if (!parsed.length) {
       setError("None of the games in that PGN could be read.");
-      failed(fromFile.current ? "file" : "pgn", "unreadable");
     } else if (parsed.length === 1) onGame(parsed[0]);
     else setPgnGames(parsed);
   };
@@ -245,10 +226,7 @@ export function GameImport({ onGame: openGame, initialSource, compact = false }:
             className="input gimport-text"
             placeholder={'Paste a PGN, e.g. from Chess.com (Share → PGN) or Lichess (Share & export), or a move list: 1. e4 e5 2. Nf3 Nc6 …'}
             value={pgn}
-            onChange={(e) => {
-              fromFile.current = false;
-              setPgn(e.target.value);
-            }}
+            onChange={(e) => setPgn(e.target.value)}
             aria-label="PGN"
             spellCheck={false}
             rows={4}
@@ -272,7 +250,6 @@ export function GameImport({ onGame: openGame, initialSource, compact = false }:
                 if (f.size > 5 * 1024 * 1024) return setError("That file is over 5 MB. Export a single game instead.");
                 const text = await f.text();
                 setPgn(text);
-                fromFile.current = true;
                 reviewPgn(text);
               }}
             />
@@ -319,7 +296,7 @@ export function GameImport({ onGame: openGame, initialSource, compact = false }:
                   className="glist-item"
                   onClick={() => {
                     markReviewed(g.id);
-                    open(g.pgn, mine, source === "lichess" ? "lichess" : "chesscom");
+                    open(g.pgn, mine);
                   }}
                 >
                   <span className="glist-players">

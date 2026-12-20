@@ -17,6 +17,8 @@ SITE_ADDRESS=chess.example.org NEXT_PUBLIC_SITE_URL=https://chess.example.org \
 
 ## Sharing
 
-Short review links need your own Upstash Redis instance. Set `KV_REST_API_URL` and `KV_REST_API_TOKEN` on the deployed app. Links use the origin that serves the share request. The installed app's mobile share target works independently of Redis.
+Short review links need your own Upstash Redis instance. Set `KV_REST_API_URL` and `KV_REST_API_TOKEN` on the deployed app. Links use the origin that serves the share request. Shared reviews expire after a year. The installed app's mobile share target works independently of Redis.
 
-See [.env.example](../.env.example) for optional Lichess, recognition and dashboard settings. Check the deployment at `/api/health`.
+The fork sends no analytics and registers no scheduled jobs. Review sharing is its only Redis consumer.
+
+See [.env.example](../.env.example) for optional Lichess and recognition settings. Check the deployment at `/api/health`.

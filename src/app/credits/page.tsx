@@ -66,19 +66,6 @@ export default function Credits() {
           year. Anyone with the link can open it; shared reviews aren&apos;t listed anywhere or indexed by search engines.
         </p>
         <p>
-          To know how many people use it and how well it works for them, the site counts visits and uses anonymously, without cookies: when
-          you open a page, start a review or an analysis, read a photo or click Add to Chrome, it sends only what kind of use it was, where it
-          started and on which page (for example &ldquo;review, from a Chess.com username&rdquo;, or &ldquo;arrived from Google&rdquo;: the
-          name of the referring site or app, never its address), never the game, position, photo or username. With each page load it also
-          sends a few rough classes of your device (window width, touch or mouse, light or dark theme, the number of processor threads), how
-          long the page stayed open and how fast it loaded. If something breaks, it sends the kind of error and the line of the site&apos;s own
-          code it came from, never the error&apos;s message. The server adds your device type, system and browser family, and the country,
-          region, city and time zone that the host works out from your IP address, and counts everything per hour. To tell visitors apart
-          within a month it uses a code made from your IP address and browser that is never stored and can&apos;t be linked to another
-          month. Your browser&apos;s Do Not Track or Global Privacy Control setting turns this counting off. Page views also go to Vercel Web
-          Analytics (the site&apos;s host), which is cookieless too and keeps no personal identifiers.
-        </p>
-        <p>
           The browser extension collects nothing. It works only on chess.com and lichess.org (on Lichess only if you turn it on, or click
           its button there), where it looks at the game on the page to know when it ends, and then opens its review card (or when you
           click its button). On Chess.com it reads the finished game from
@@ -87,7 +74,7 @@ export default function Credits() {
           game list). Stockfish reviews it on your computer when you press Analyze; nothing is sent to this site or anyone else. It keeps two things
           in your browser, never sent anywhere: whether the card opens by itself on Chess.com, and which games&apos; cards have already opened.
           &ldquo;See every move explained&rdquo; opens this site with the game after the # in the address, a part browsers never send to a
-          server, and the site counts that visit as described above.
+          server.
         </p>
 
         <h2>Stockfish</h2>

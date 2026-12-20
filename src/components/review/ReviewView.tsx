@@ -29,7 +29,6 @@ import { EvalGraph } from "./EvalGraph";
 import { PeekOrientation } from "../peek/Peek";
 import { MoveInsight } from "./MoveInsight";
 import { OpeningCard } from "./OpeningCard";
-import { countUse } from "@/lib/usage";
 import { useLineAnalysis, type LineRequest } from "./useLineAnalysis";
 import { useMoveReasoning } from "./useMoveReasoning";
 import { REVIEW_DEPTHS, VERIFY_EXTRA, useReview, type FinishedReview } from "./useReview";
@@ -204,22 +203,6 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
   );
   // Per line, so a longer line doesn't re-label the moves it already had.
   const lineCaches = useMemo(() => new Map<number, ClassifyCache>(), []);
-  // Counted once each (anonymously): a review the engine finished here (its depth and how long it
-  // took), the engine failing, and trying a side line.
-  const counted = useRef({ done: !!finished, line: false, broke: false, since: 0 });
-  useEffect(() => {
-    const c = counted.current;
-    if (r.status === "loading" || r.status === "running") c.since ||= performance.now();
-    if (r.status === "done" && !c.done) {
-      c.done = true;
-      const secs = c.since ? Math.round((performance.now() - c.since) / 1000) : undefined;
-      countUse("review_done", REVIEW_DEPTHS[depthIdx].label.toLowerCase(), secs !== undefined ? { n: Math.min(secs, 86_400) } : undefined);
-    }
-    if (r.status === "error" && !c.broke) {
-      c.broke = true;
-      countUse("error", "engine");
-    }
-  }, [r.status, depthIdx]);
   // Each time the engine finishes (a review given finished doesn't count), the page hears of it.
   const wasDone = useRef(r.status === "done");
   useEffect(() => {
@@ -230,12 +213,6 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
   // The game is heard of once its review is finished (finished here, or it arrived finished),
   // and again when the review is re-run at another depth.
   useReviewed(r.status, r.accuracy, r.review, r.positions, r.bookSettled, depthNow, onReviewed);
-  useEffect(() => {
-    if (lines.length && !counted.current.line) {
-      counted.current.line = true;
-      countUse("side_line");
-    }
-  }, [lines.length]);
   const lineLabels = useMemo(() => {
     const out = new Map<number, ClassifiedMove[]>();
     for (const l of lines) out.set(l.id, classifyLine(game, l, positionIn(l), r.book, r.review, cacheFor(lineCaches, l.id)));
@@ -690,7 +667,6 @@ export function ReviewView({ game, orientation, onOrientation, onDeep, active, d
                       {REVIEW_DEPTHS.map((d, i) => (
                         <button key={d.label} type="button" className="rv-depth-option" aria-pressed={i === depthIdx} onClick={() => {
                           if (i !== depthIdx) {
-                            countUse("act", "depth");
                             setPreviewPly(0);
                           }
                           setDepthIdx(i);

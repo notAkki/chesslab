@@ -18,6 +18,6 @@ export function GET(req: Request) {
   const parts = ["url", "text", "title"].map((k) => q.get(k)?.trim() ?? "").filter(Boolean);
   const link = linkInText(parts.join(" "));
   const pgn = parts.find(looksLikeGame);
-  const to = link ? `/?ref=app&game=${encodeURIComponent(link)}` : pgn && pgn.length <= MAX_PGN ? `/?ref=app${reviewLink("", pgn).slice(1)}` : "/?ref=app";
+  const to = link ? `/?game=${encodeURIComponent(link)}` : pgn && pgn.length <= MAX_PGN ? reviewLink("", pgn) : "/";
   return NextResponse.redirect(new URL(to, req.url), { status: 303, headers: { "Cache-Control": "no-store" } });
 }

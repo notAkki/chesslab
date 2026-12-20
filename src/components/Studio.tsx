@@ -11,7 +11,6 @@ import { packReview, readReviewHash, unpackReview } from "@/lib/review/share";
 import type { GameReview } from "@/lib/review/review";
 import { buildRecord } from "@/lib/history/record";
 import { recordGame } from "@/lib/history/store";
-import { countUse, type UsageSource } from "@/lib/usage";
 import type { FinishedReview } from "./review/useReview";
 import { SITE_NAME } from "@/lib/brand";
 import { Logo } from "./Logo";
@@ -91,9 +90,8 @@ export function Studio({ shared: given }: { shared?: SharedGame }) {
    * Analyses a position. `nav` is what happens to the address: ?fen= set in place, a new entry
    * after the review's (so Back returns to the review), or nothing (Back/Forward got here).
    */
-  const analyze = useCallback((s: PositionSetup, o?: Color, from?: UsageSource<"analysis">, nav: "replace" | "push" | "none" = "replace") => {
+  const analyze = useCallback((s: PositionSetup, o?: Color, nav: "replace" | "push" | "none" = "replace") => {
     const f = setupToFen(s);
-    if (nav !== "none") countUse("analysis", from);
     setSetup(s);
     setFen(f);
     setOrientation(o ?? s.turn ?? "w");
@@ -151,17 +149,15 @@ export function Studio({ shared: given }: { shared?: SharedGame }) {
     paths.current = given ? { home: "/", given: path } : { home: path === REVIEW_PATH ? "/" : path };
     const position = linkedPosition();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- startup reads the browser-only URL
-    if (position) analyze(position, undefined, "link");
+    if (position) analyze(position);
     if (given) {
-      if (openGiven(given, path, undefined, !!position)) countUse("review", "link");
+      openGiven(given, path, undefined, !!position);
       return;
     }
-    // The visit itself is counted by <UsageTracker/> in the layout, on every page.
     const handed = readReviewHash(window.location.hash);
     if (handed) {
       const ok = openGiven(handed, REVIEW_PATH, handed.pgn, !!position);
       if (!ok) return window.history.replaceState(null, "", path + window.location.search); // not a readable game: stay here
-      countUse("review", handed.data ? "extension" : "link");
       keepReview(handed);
       window.history.replaceState(null, "", REVIEW_PATH + window.location.search);
       return;
@@ -190,7 +186,7 @@ export function Studio({ shared: given }: { shared?: SharedGame }) {
       const path = window.location.pathname;
       const position = linkedPosition();
       if (position) {
-        if (fen !== setupToFen(position)) analyze(position, game && path === game.at ? reviewOrientation : undefined, undefined, "none");
+        if (fen !== setupToFen(position)) analyze(position, game && path === game.at ? reviewOrientation : undefined, "none");
         else if (stage !== "analysis") go("analysis");
         return;
       }
@@ -261,7 +257,7 @@ export function Studio({ shared: given }: { shared?: SharedGame }) {
   const deepFromReview = (f: string) => {
     setReviewScroll(window.scrollY);
     const r = parseFen(f);
-    if (r.ok) analyze(r.setup, reviewOrientation, "review", "push");
+    if (r.ok) analyze(r.setup, reviewOrientation, "push");
   };
 
   const backToReview = () => {
@@ -331,7 +327,7 @@ export function Studio({ shared: given }: { shared?: SharedGame }) {
             go("setup");
           }}
           onFen={(s, complete) => {
-            if (complete) analyze(s, undefined, "fen");
+            if (complete) analyze(s);
             else {
               setSetup(s);
               setPhoto(null);
@@ -352,7 +348,7 @@ export function Studio({ shared: given }: { shared?: SharedGame }) {
           onChange={setSetup}
           orientation={orientation}
           onOrientation={setOrientation}
-          onAnalyze={(s, readFromPhoto) => analyze(s, orientation, readFromPhoto ? "photo" : "setup")}
+          onAnalyze={(s) => analyze(s, orientation)}
           initialPhoto={photo}
           onPhotoConsumed={() => setPhoto(null)}
         />

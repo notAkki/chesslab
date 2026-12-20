@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { SiteAnalytics } from "@/components/SiteAnalytics";
-import { UsageTracker } from "@/components/UsageTracker";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/brand";
 import { DEFAULT_THEME, THEME_BG, THEME_SCRIPT } from "@/lib/theme";
 import { INSTALL_SCRIPT } from "@/lib/install";
@@ -78,8 +76,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Without JavaScript nothing starts the loading logo (see .veil-play), so it plays at once. */}
         <noscript dangerouslySetInnerHTML={{ __html: "<style>.veil-boot .veil-inner, .veil-boot .veil-inner * { animation-play-state: running !important; }</style>" }} />
         {children}
-        <SiteAnalytics />
-        <UsageTracker />
       </body>
     </html>
   );

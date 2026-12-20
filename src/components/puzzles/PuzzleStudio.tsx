@@ -7,7 +7,6 @@ import type { Outcome } from "@/lib/puzzles/types";
 import type { GameSummary, Site } from "@/lib/review/importers";
 import { parseGame, splitGames, type ParsedGame } from "@/lib/review/pgn";
 import { rememberPlayer, rememberedPlayer } from "@/lib/review/player";
-import { countUse } from "@/lib/usage";
 import { PuzzleTrainer } from "./PuzzleTrainer";
 import { PUZZLE_DEPTH, usePuzzleMaker, type MakerGame } from "./usePuzzleMaker";
 
@@ -121,9 +120,9 @@ export function PuzzleStudio() {
   }, [pgn]);
   const pgnPlayer = who && pasted.names.includes(who) ? who : (pasted.likely ?? pasted.names[0] ?? "");
 
-  const start = (games: MakerGame[], player: string, from: Source) => {
+  const start = (games: MakerGame[], player: string) => {
     setError(null);
-    countUse("puzzles", from);
+
     maker.start(games.slice(0, MAX_GAMES), player);
   };
 
@@ -260,7 +259,6 @@ export function PuzzleStudio() {
                       start(
                         pasted.texts.map((t) => ({ pgn: t })),
                         pgnPlayer,
-                        "pgn",
                       )
                     }
                   >
@@ -335,7 +333,6 @@ export function PuzzleStudio() {
                     start(
                       chosen.map((g) => ({ pgn: g.pgn, url: g.url })),
                       found.name,
-                      source,
                     )
                   }
                 >

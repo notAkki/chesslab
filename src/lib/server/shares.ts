@@ -3,7 +3,7 @@ import "server-only";
 /**
  * Shared reviews behind /r/[id]: made only when someone presses "Share" on a finished review,
  * which is the one time a game is stored. Each is kept for a year on the project's Upstash
- * Redis (the usage counter's database), under "share:{id}" in production and
+ * Redis under "share:{id}" in production and
  * "share-preview:" / "share-local:" elsewhere. The id comes from the content, so sharing the
  * same review twice gives the same link.
  */
