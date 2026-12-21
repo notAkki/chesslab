@@ -355,12 +355,13 @@ export function Studio({ shared: given }: { shared?: SharedGame }) {
       )}
 
       {game && (
-        <div hidden={stage !== "review"}>
+        <div className="studio-review" hidden={stage !== "review"}>
           <ReviewView
             key={game.id}
             game={game.g}
             orientation={reviewOrientation}
             onOrientation={turnReview}
+            onHome={home}
             onDeep={deepFromReview}
             onDone={keepDone}
             onReviewed={onReviewed}

@@ -1074,6 +1074,8 @@ textarea.input {
 }
 
 .topbar-brand {
+  display: inline-flex;
+  align-items: center;
   border: 0;
   background: none;
   padding: 0;
@@ -5813,6 +5815,25 @@ a.btn {
   min-width: 0;
 }
 
+.rv-mobile-start,
+.rv-mobile-options {
+  display: none;
+}
+
+.rv-engine-details {
+  display: contents;
+}
+
+@media (min-width: 761px) {
+  .rv-toolbar {
+    order: -2;
+  }
+
+  .review[data-overview="false"] .rv-engine-details > .egraph {
+    order: -1;
+  }
+}
+
 .rv-card,
 .rv-opening,
 .rv-table {
@@ -5845,10 +5866,34 @@ a.btn {
   color: var(--bone-2);
 }
 
-.rv-progress {
-  display: grid;
-  gap: 6px;
-  padding: 4px 2px;
+.rv-overview-status {
+  min-height: 1.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-share-placeholder {
+  visibility: hidden;
+}
+
+.rv-start-progress-compact {
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--slab-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (min-width: 761px) {
+  .rv-share-placeholder {
+    display: none;
+  }
+
+  /* Match the combined space of the share and start buttons. */
+  .rv-start-progress-compact {
+    width: 72px;
+  }
 }
 
 .rv-progress-bar {
@@ -5863,10 +5908,6 @@ a.btn {
   height: 100%;
   background: linear-gradient(90deg, rgb(var(--gold)), rgb(var(--lime)));
   transition: width 0.3s;
-}
-
-.rv-progress-verify span {
-  background: linear-gradient(90deg, rgb(var(--sky)), rgb(var(--violet)));
 }
 
 .rv-head-top {
@@ -8008,15 +8049,61 @@ a.btn {
   }
 }
 
-/* Keep the review controls directly below the board on phones. */
+/* In phone review, only the coaching pane scrolls. */
 @media (max-width: 760px) {
   .topbar-app {
     position: static;
   }
 
+  .shell:has(> .studio-review:not([hidden])) > .topbar-app {
+    flex-wrap: nowrap;
+    padding-block: 4px;
+  }
+
+  .shell:has(> .studio-review:not([hidden])) > .topbar-app .topbar-nav {
+    width: auto;
+  }
+
+  .shell:has(> .studio-review:not([hidden]) > .review[data-overview="false"]) > .topbar-app {
+    display: none;
+  }
+
   .review {
+    --rv-phone-controls-height: 60px;
+    --rv-phone-safe-bottom: env(safe-area-inset-bottom, 0px);
     display: block;
-    padding: 4px 10px 24px;
+    padding: 4px 10px calc(var(--rv-phone-controls-height) + var(--rv-phone-safe-bottom) + 16px);
+  }
+
+  .review > .rv-desk {
+    animation: none;
+  }
+
+  .review[data-overview="true"] > .rv-board-slot {
+    display: none;
+  }
+
+  .review[data-overview="false"] {
+    --rv-phone-board-chrome: 148px;
+    --rv-phone-coaching-space: clamp(100px, 23dvh, 156px);
+    --rv-phone-board-cap: calc(
+      100dvh - var(--rv-phone-controls-height) - var(--rv-phone-safe-bottom) -
+      var(--rv-phone-board-chrome) - var(--rv-phone-coaching-space) +
+      var(--review-eval-width) + var(--review-board-gap)
+    );
+    display: grid;
+    height: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    padding-bottom: calc(var(--rv-phone-controls-height) + var(--rv-phone-safe-bottom));
+  }
+
+  .review[data-overview="false"] > .rv-desk {
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding-bottom: 12px;
   }
 
   .rv-board {
@@ -8032,12 +8119,9 @@ a.btn {
     scroll-margin-top: 12px;
   }
 
-  .rv-toolbar {
-    --rv-toolbar-icon-width: 40px;
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    background: var(--night);
+  .review[data-overview="false"] .rv-board {
+    width: min(100%, max(128px, var(--rv-phone-board-cap)));
+    margin: 0 auto;
   }
 
   .rv-icon {
@@ -8045,21 +8129,167 @@ a.btn {
     height: 44px;
   }
 
-  .rv-desk > .egraph {
+  .rv-toolbar,
+  .rv-mobile-start {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    min-height: calc(var(--rv-phone-controls-height) + var(--rv-phone-safe-bottom));
+    padding: 7px max(10px, env(safe-area-inset-right, 0px)) calc(7px + var(--rv-phone-safe-bottom)) max(10px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--line);
+    background: var(--night);
+  }
+
+  /* Keep the background opaque past the bottom edge during mobile viewport changes. */
+  .rv-toolbar::after,
+  .rv-mobile-start::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: max(40px, var(--rv-phone-safe-bottom));
+    background: inherit;
+    pointer-events: none;
+  }
+
+  .rv-toolbar {
+    --rv-toolbar-gap: 4px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .rv-toolbar .rv-icon {
+    width: 44px;
+  }
+
+  .rv-toolbar .rv-icon-primary {
+    width: 68px;
+  }
+
+  .rv-toolbar > .rv-nav {
+    grid-column: 2;
+    margin-inline: 0;
+  }
+
+  .rv-toolbar > .rv-toolbar-return {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .review .rv-desktop-control {
+    display: none;
+  }
+
+  .rv-mobile-start {
+    justify-content: center;
+  }
+
+  .rv-mobile-start .btn,
+  .rv-start-progress {
+    width: min(100%, 420px);
+    height: 44px;
+    min-height: 44px;
+    gap: 8px;
+  }
+
+  .rv-start-progress {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+    padding-inline: 14px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--slab);
+    color: var(--bone);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .rv-start-progress-fill {
+    position: absolute;
+    z-index: -1;
+    inset: 0 auto 0 0;
+    background: color-mix(in srgb, var(--bone) 15%, var(--slab));
+    transition: width 0.28s var(--ease-out);
+  }
+
+  .rv-mobile-options {
+    display: block;
+    position: relative;
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .rv-mobile-options summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .rv-mobile-options-menu {
+    display: grid;
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: calc(100% + 8px);
+    min-width: 160px;
+    padding: 4px;
+    background: var(--slab);
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    box-shadow: 0 6px 24px #0005;
+  }
+
+  .rv-mobile-options-menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--bone);
+    text-align: start;
+  }
+
+  .rv-mobile-options-menu button:hover:not(:disabled) {
+    background: var(--slab-2);
+  }
+
+  .rv-mobile-options-menu button:disabled {
+    color: var(--dim-2);
+  }
+
+  .rv-engine-details > .egraph {
     height: 68px;
+  }
+
+  .rv-card {
+    padding: 14px;
+  }
+
+  .rv-card .rv-actions .btn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 760px) and (orientation: landscape) and (max-height: 500px) {
+  .review[data-overview="false"] {
+    --rv-phone-coaching-space: 0px;
+    grid-template-areas: "board desk";
+    grid-template-columns: min(48%, max(128px, var(--rv-phone-board-cap))) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .rv-start-progress-fill,
   .rv-strip-frame::before,
   .rv-strip-frame::after {
     transition: none;
-  }
-}
-
-@media (max-width: 380px) {
-  .rv-toolbar {
-    --rv-toolbar-gap: 3px;
   }
 }
 

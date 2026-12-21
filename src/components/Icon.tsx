@@ -1,6 +1,6 @@
 import {
-  ArrowDownUp, Check, ChevronLeft, ChevronRight, ClipboardList, Cpu, GitBranch, Grid3X3, Link,
-  LoaderCircle, Microscope, Pause, Play, CornerUpLeft, Settings, SkipBack, SkipForward,
+  ArrowDownUp, Check, ChevronLeft, ChevronRight, ClipboardList, CornerUpLeft, Cpu, Ellipsis, GitBranch, Grid3X3, Link,
+  House, LoaderCircle, Microscope, Pause, Play, Settings, SkipBack, SkipForward,
 } from "lucide-react";
 
 const icons = {
@@ -11,6 +11,7 @@ const icons = {
   play: Play,
   pause: Pause,
   overview: ClipboardList,
+  home: House,
   start: Grid3X3,
   return: CornerUpLeft,
   flip: ArrowDownUp,
@@ -21,6 +22,7 @@ const icons = {
   share: Link,
   loading: LoaderCircle,
   check: Check,
+  more: Ellipsis,
 } as const;
 
 export function Icon({ name }: { name: keyof typeof icons }) {
