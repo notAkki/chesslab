@@ -5,6 +5,8 @@ import { EngineLines } from "../EngineLines";
 import { SmoothHeight } from "../SmoothHeight";
 import { PlayBoard } from "../PlayBoard";
 import { Icon } from "../Icon";
+import { openSettings, SettingsPopover } from "../Settings";
+import { useMoveSound } from "../useMoveSound";
 import { DrawMark, OutcomeMark } from "./OutcomeMark";
 import type { BoardStamp } from "../BoardStage";
 import { kingSquare } from "@/lib/chess/board";
@@ -162,6 +164,7 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
   const [overview, setOverview] = useState(true);
   const phone = useSyncExternalStore(subscribePhoneReview, isPhoneReview, desktopReview);
   const mobileOptions = useRef<HTMLDetailsElement>(null);
+  const settingsPanel = useRef<HTMLDivElement>(null);
 
   const [pickedPly, setPickedPly] = useState<number | null>(() => r.status === "done" ? 0 : null);
   const [previewPly, setPreviewPly] = useState(0);
@@ -196,7 +199,9 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
   // one move at a time, and leave the board at the end once Stockfish is done.
   const firstPending = r.positions.findIndex(position => position === null);
   const replayLimit = firstPending < 0 ? n : Math.max(0, firstPending - 1);
-  const canAdvancePreview = active && (!phone || !overview) && followingReview && r.status !== "done" && r.status !== "error" && previewPly < replayLimit;
+  const running = r.status === "running" || r.status === "loading" || r.status === "verifying";
+  const replaying = followingReview && running;
+  const canAdvancePreview = active && replaying && previewPly < replayLimit;
   useEffect(() => {
     if (!canAdvancePreview) return;
     const timer = window.setTimeout(() => setPreviewPly(p => p + 1), 140);
@@ -359,7 +364,7 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
-      if (e.target instanceof Element && e.target.closest("input, textarea, select, dialog, .rv-depth, .rv-mobile-options, [contenteditable=true]")) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, dialog, .settings-popover, .rv-depth, .rv-mobile-options, [contenteditable=true]")) return;
       if (line) {
         if (e.key === "ArrowRight") navLine("next");
         else if (e.key === "ArrowLeft") navLine("prev");
@@ -434,6 +439,8 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
     if (phone && active && !overview) coachingPane.current?.scrollTo({ top: 0 });
   }, [phone, active, overview, boardFen]);
   const boardMove = line ? moveAtPly(line.variation, line.ply) : (sideMove ?? gm);
+  const soundOnBoard = !overview || replaying;
+  useMoveSound(soundOnBoard ? boardFen : game.startFen, soundOnBoard ? boardMove : null, orientation, active && soundOnBoard);
   const sidePosition = sideLine && side ? positionIn(sideLine)(side.ply) : null;
   const placement = useMemo(() => placementFromFen(boardFen), [boardFen]);
   // Top engine lines for whatever is on the board. During the review the pool's own lines
@@ -538,7 +545,6 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
   const gameDate = game.headers.Date && !game.headers.Date.startsWith("?") ? game.headers.Date.replace(/\.\?\?/g, "") : null;
   // Once the move after the book is classified (or the whole game is), the opening's story is complete.
   const openingStory = moves.length > r.review.bookUntil + 1 || r.status === "done" ? explainOpening(r.review) : null;
-  const running = r.status === "running" || r.status === "loading" || r.status === "verifying";
   const verifying = r.status === "verifying";
   const reviewPercent = Math.round(r.progress * 100);
   const reviewStatusText = verifying
@@ -641,6 +647,7 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
 
   const view = (
     <main className="review" data-overview={overview} ref={reviewRef}>
+      {phone && <SettingsPopover panelRef={settingsPanel} />}
       <div className="rv-board-slot">
         <section className="board-col rv-board" aria-label="Board">
           <div className="rv-strip-frame">
@@ -750,15 +757,18 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
                   { label: lastLabel, icon: "last", action: navLast, disabled: atNavEnd },
                   { label: "Flip board", icon: "flip", action: flipBoard },
                   { label: "Deep analysis", icon: "analysis", action: deepAnalysis },
+                  { label: "Settings", icon: "settings" },
                   { label: "Home", icon: "home", action: () => { setPlayUntil(null); onHome(); } },
-                ] satisfies { label: string; icon: "overview" | "first" | "last" | "flip" | "analysis" | "home"; action: () => void; disabled?: boolean }[]).map(({ label, icon, action, disabled }) => (
+                ] satisfies { label: string; icon: "overview" | "first" | "last" | "flip" | "analysis" | "settings" | "home"; action?: () => void; disabled?: boolean }[]).map(({ label, icon, action, disabled }) => (
                   <button type="button" key={icon} disabled={disabled} onClick={() => {
                     const options = mobileOptions.current;
+                    const trigger = options?.querySelector("summary");
                     if (options) {
-                      options.querySelector("summary")?.focus({ preventScroll: true });
+                      trigger?.focus({ preventScroll: true });
                       options.open = false;
                     }
-                    action();
+                    if (icon === "settings" && trigger) openSettings(settingsPanel.current, trigger, true);
+                    else action?.();
                   }}>
                     <Icon name={icon} /> {label}
                   </button>

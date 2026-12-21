@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlayBoard } from "../PlayBoard";
+import { useMoveSound } from "../useMoveSound";
 import { placementFromFen } from "@/lib/chess/fen";
 import { COLOR_NAME, other, type Square } from "@/lib/chess/types";
 import { getBrowserEngine } from "@/lib/engine/browser";
@@ -119,6 +120,7 @@ function Solve({ puzzle, first, onOutcome, onNext, last }: { puzzle: Puzzle; fir
   }, [phase, hint, key]);
 
   const lastShown = over && shownPlies > 0 ? answer.moves[shownPlies - 1] : null;
+  useMoveSound(fen, lastShown, puzzle.solver);
   const justPlayed = puzzle.task === "punish" ? { from: puzzle.played.uci.slice(0, 2) as Square, to: puzzle.played.uci.slice(2, 4) as Square } : null;
   const lastMove = lastShown ? { from: lastShown.from, to: lastShown.to } : !over ? justPlayed : null;
 

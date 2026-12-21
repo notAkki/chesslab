@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PeekOrientation } from "../peek/Peek";
 import { EngineLines } from "../EngineLines";
 import { PlayBoard } from "../PlayBoard";
+import { useMoveSound } from "../useMoveSound";
 import { useLiveLines } from "../useLiveLines";
 import { placementFromFen } from "@/lib/chess/fen";
 import { other, type Color, type Square } from "@/lib/chess/types";
@@ -96,6 +97,7 @@ export function AnalysisView({ fen, orientation, onOrientation, onEdit }: Props)
   const displayFen = variation ? fenAtPly(variation, ply) : fen;
   const atRoot = displayFen === fen;
   const lastMove = variation ? moveAtPly(variation, ply) : null;
+  useMoveSound(displayFen, lastMove, orientation);
   const displayTurn = displayFen.split(" ")[1] as Color;
 
   const lineFens = useMemo(() => (variation ? variation.moves.map((m) => m.fenAfter) : []), [variation]);

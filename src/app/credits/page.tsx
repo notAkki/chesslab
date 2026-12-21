@@ -88,6 +88,12 @@ export default function Credits() {
           <a href="https://ayushman.rocks">Ayushman Chaudhuri</a>.
         </p>
 
+        <h2>Move sounds</h2>
+        <p>
+          Audio from <a href="https://github.com/chessvault-app/chess-sounds-gen/tree/26bf8fa4c782bbe717284d5c309aae664bb3d8c2">Chess Sounds Gen</a> by chessvault-app,
+          served under <a href="/sounds/LICENSE.txt">GPL-3.0-or-later</a>. ChessLab adds a higher second knock to moves that give check.
+        </p>
+
         <h2>Pieces, type and libraries</h2>
         <p>
           Piece set: “mpchess” by Maxime Chupin (GPL-3.0+), as distributed with <a href="https://github.com/lichess-org/lila">Lichess</a>.

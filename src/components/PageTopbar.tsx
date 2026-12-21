@@ -1,7 +1,7 @@
 import Link from "@/components/Link";
 import { SITE_NAME } from "@/lib/brand";
 import { Logo } from "./Logo";
-import { ThemeToggle } from "./ThemeToggle";
+import { Settings } from "./Settings";
 
 /** The top bar of the pages outside the app (how it works, the extension, the labels). */
 export function PageTopbar({ back = "Back to the board" }: { back?: string }) {
@@ -14,7 +14,7 @@ export function PageTopbar({ back = "Back to the board" }: { back?: string }) {
         <Link className="navlink navlink-wide" href="/">
           {back}
         </Link>
-        <ThemeToggle />
+        <Settings />
       </nav>
     </header>
   );

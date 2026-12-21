@@ -5,6 +5,7 @@ import Link from "@/components/Link";
 import { useRouter } from "next/navigation";
 import { EMPTY_CASTLING, parseFen, setupFromFen, setupToFen, START_FEN, validateSetup } from "@/lib/chess/fen";
 import type { Color, PositionSetup } from "@/lib/chess/types";
+import { unlockMoveSounds } from "@/lib/chess/sound";
 import { keepReview, keptReview, updateKeptReview } from "@/lib/review/kept";
 import { gamePgn, parseFirstGame, type ParsedGame } from "@/lib/review/pgn";
 import { packReview, readReviewHash, unpackReview } from "@/lib/review/share";
@@ -14,7 +15,7 @@ import { recordGame } from "@/lib/history/store";
 import type { FinishedReview } from "./review/useReview";
 import { SITE_NAME } from "@/lib/brand";
 import { Logo } from "./Logo";
-import { ThemeToggle } from "./ThemeToggle";
+import { Settings } from "./Settings";
 import { Home } from "./home/Home";
 import workspaceStyles from "./home/Workspace.module.css";
 import { SetupView } from "./setup/SetupView";
@@ -285,7 +286,8 @@ export function Studio({ shared: given }: { shared?: SharedGame }) {
   const toolbar = `topbar topbar-app${stage === "analysis" ? " topbar-crowded" : ""}${workspaceHome ? ` ${workspaceStyles.toolbar}` : ""}`;
 
   return (
-    <div className="shell">
+    <div className="shell" onPointerUpCapture={workspaceHome ? unlockMoveSounds : undefined}
+      onKeyDownCapture={workspaceHome ? unlockMoveSounds : undefined}>
       <header className={toolbar}>
         <button className="topbar-brand" onClick={home} aria-label={`${SITE_NAME} home`}>
           <Logo size={34} animate={false} />
@@ -314,7 +316,7 @@ export function Studio({ shared: given }: { shared?: SharedGame }) {
           <Link className={workspaceHome ? "navlink" : "navlink navlink-wide navlink-history"} href="/history">
             History
           </Link>
-          <ThemeToggle />
+          <Settings />
         </nav>
       </header>
 
