@@ -23,15 +23,15 @@ const labels = {
   time: "Lost on time",
 } as const;
 
-export function OutcomeMark({ kind, compact = false }: { kind: keyof typeof glyphs; compact?: boolean }) {
-  const size = compact ? 14 : 28;
+export function OutcomeMark({ kind, compact = false, neutral = false }: { kind: keyof typeof glyphs; compact?: boolean; neutral?: boolean }) {
+  const size = compact || neutral ? 14 : 28;
   const color = CLASS_INFO[kind === "winner" ? "best" : "blunder"].color;
   const transform = kind === "winner" ? undefined
     : `translate(12 12) ${kind === "checkmate" ? "rotate(-90) " : ""}scale(.78) translate(-12 -12)`;
   return (
-    <svg className="cls-icon" width={size} height={size} viewBox={compact ? "4 5 16 16" : "0 0 24 24"} role="img" aria-label={labels[kind]}>
-      {!compact && <circle cx="12" cy="12" r="11.5" fill={color} />}
-      <path d={glyphs[kind]} fill={compact ? color : "#fff"} fillRule="evenodd" transform={transform} />
+    <svg className="cls-icon" width={size} height={size} viewBox={neutral ? "3 3 18 18" : compact ? "4 5 16 16" : "0 0 24 24"} role="img" aria-label={labels[kind]}>
+      {!compact && !neutral && <circle cx="12" cy="12" r="11.5" fill={color} />}
+      <path d={glyphs[kind]} fill={neutral ? "currentColor" : compact ? color : "#fff"} fillRule="evenodd" transform={transform} />
     </svg>
   );
 }

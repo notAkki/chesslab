@@ -543,7 +543,8 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
     : branchMoves);
 
   const outcome = gameOutcome(game);
-  const winnerName = outcome?.kind === "win" ? (outcome.winner === "w" ? game.white : game.black) : null;
+  const winner = outcome?.kind === "win" ? outcome.winner : null;
+  const winnerName = winner === "w" ? game.white : game.black;
   const finalPosition = n > 0 && ply === n && !line && !side && (!followingReview || r.status === "done");
   const outcomeStamps: BoardStamp[] = [];
   if (finalPosition && outcome?.kind === "win") {
@@ -559,9 +560,8 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
       if (king) outcomeStamps.push({ sq: king, key: `draw-${color}`, node: <DrawMark /> });
     }
   }
-  const endText = outcome?.kind === "draw" ? "Draw" : outcome?.kind === "win"
-    ? `${winnerName} wins${outcome.reason === "time" ? " on time" : outcome.reason ? ` by ${outcome.reason}` : ""}`
-    : null;
+  const winReason = outcome?.kind === "win" && outcome.reason
+    ? (outcome.reason === "time" ? " on time" : ` by ${outcome.reason}`) : "";
   const overviewDetails = [outcome?.kind === "draw" ? null : game.result, opening, gameDate].filter(Boolean).join(" · ");
 
   const previewPlyOnGame = line?.anchor?.from ?? recordedPly;
@@ -650,7 +650,7 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
               ))}
             </div>
           </div>
-          <PlayerRow game={game} color={top} clock={clocks[top]} captures={captures[top]} active={turnAt === top} />
+          <PlayerRow game={game} color={top} clock={clocks[top]} captures={captures[top]} active={turnAt === top} winner={winner === top} />
           <div className="board-wrap" ref={boardRef}>
             <EvalBar e={shownEval} orientation={orientation} />
             <PlayBoard
@@ -670,7 +670,7 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
               dimPieces={!!hover}
             />
           </div>
-          <PlayerRow game={game} color={orientation} clock={clocks[orientation]} captures={captures[orientation]} active={turnAt === orientation} />
+          <PlayerRow game={game} color={orientation} clock={clocks[orientation]} captures={captures[orientation]} active={turnAt === orientation} winner={winner === orientation} />
 
         </section>
       </div>
@@ -761,7 +761,14 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
           </div>
         )}
 
-        {!overview && finalPosition && endText && <p className="rv-end-result">{endText}</p>}
+        {!overview && finalPosition && outcome && (
+          <p className="rv-end-result">
+            <span className="rv-end-result-icon" aria-hidden="true">
+              {outcome.kind === "draw" ? <DrawMark /> : <OutcomeMark kind={outcome.reason ?? "winner"} compact={!outcome.reason} neutral={!!outcome.reason} />}
+            </span>
+            <span>{outcome.kind === "draw" ? <strong>Draw</strong> : <><strong>{winnerName} wins</strong>{winReason}</>}</span>
+          </p>
+        )}
 
         {/* No card at the start position: there's no move to explain yet. */}
         {!overview && shownMove && (

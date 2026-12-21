@@ -5635,6 +5635,11 @@ a.btn {
   text-overflow: ellipsis;
 }
 
+.rv-player-name > .cls-icon {
+  flex: none;
+  align-self: center;
+}
+
 .rv-captures {
   display: flex;
   height: 18px;
@@ -6302,13 +6307,32 @@ a.btn {
 }
 
 .rv-end-result {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   margin: 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--slab-2);
-  color: var(--bone);
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--slab);
+  color: var(--bone-2);
   font-size: 13px;
-  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.rv-end-result strong {
+  color: var(--bone);
+  font-weight: 700;
+}
+
+.rv-end-result-icon {
+  display: flex;
+  flex: none;
+}
+
+.rv-end-result-icon > svg {
+  width: 20px;
+  height: 20px;
 }
 
 /* Accuracy and performance: the scorecard's first rows, above a hairline, in the counts' columns. */
@@ -8127,6 +8151,14 @@ a.btn {
   .rv-icon {
     width: 40px;
     height: 44px;
+  }
+
+  .rv-overview-actions > .rv-depth {
+    order: 1;
+  }
+
+  .rv-player .rv-captures {
+    margin-inline-start: -3px;
   }
 
   .rv-toolbar,

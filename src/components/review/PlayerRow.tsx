@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { other, type Color, type PieceSymbol } from "@/lib/chess/types";
 import type { ParsedGame } from "@/lib/review/pgn";
+import { OutcomeMark } from "./OutcomeMark";
 
 const capturedOrder = ["p", "n", "b", "r", "q"] as const;
 const pieceNames = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen" };
@@ -14,12 +15,13 @@ function clockText(seconds: number) {
   return `${minutes}:${secs}`;
 }
 
-export function PlayerRow({ game, color, clock, captures, active }: {
+export function PlayerRow({ game, color, clock, captures, active, winner }: {
   game: ParsedGame;
   color: Color;
   clock: number | undefined;
   captures: PieceSymbol[];
   active: boolean;
+  winner: boolean;
 }) {
   const name = color === "w" ? game.white : game.black;
   const elo = color === "w" ? game.whiteElo : game.blackElo;
@@ -32,6 +34,7 @@ export function PlayerRow({ game, color, clock, captures, active }: {
         <div className="rv-player-name">
           <b title={name}>{name}</b>
           {elo && <span className="muted">({elo})</span>}
+          {winner && <OutcomeMark kind="winner" compact />}
         </div>
         <span
           className="rv-captures"
