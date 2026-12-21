@@ -59,7 +59,7 @@ manifest.version = pkg.version;
 manifest.homepage_url = site;
 if (firefox) {
   // addons.mozilla.org allows a name of up to 45 characters.
-  manifest.name = "Free Chess.com game review & analysis";
+  manifest.name = "ChessLab · Chess.com game review";
   manifest.background = { scripts: ["background.js"] };
   manifest.permissions = manifest.permissions.filter((p) => p !== "offscreen");
   manifest.browser_specific_settings = {
@@ -81,7 +81,7 @@ cpSync(join(root, "LICENSE"), join(out, "LICENSE"));
 console.log(`Built the ${firefox ? "Firefox " : ""}extension (v${pkg.version}, site ${site}) in extension/${firefox ? "dist-firefox" : "dist"}`);
 
 if (process.argv.includes("--zip")) {
-  const zip = join(root, "extension", `whatsthisposition-${firefox ? "firefox" : "extension"}-${pkg.version}.zip`);
+  const zip = join(root, "extension", `chesslab-${firefox ? "firefox" : "extension"}-${pkg.version}.zip`);
   rmSync(zip, { force: true });
   execFileSync("zip", ["-qr", zip, "."], { cwd: out });
   console.log(`Packed ${zip}`);

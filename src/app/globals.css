@@ -1,5 +1,5 @@
 /* =====================================================================
-   what’sthisposition design system
+   ChessLab design system
    The page takes its colours from the board: a near-black from the dark
    square's green, bone text from the light square, sage for quiet UI, and one
    signal orange for the brand and primary actions. On the board, colours keep
@@ -4210,7 +4210,7 @@ em {
   font-style: italic;
 }
 
-/* Logo: one weight, "position" in the brand orange */
+/* Logo: one weight, "Lab" in the brand orange */
 .logo-word {
   font-family: var(--font-display);
   font-weight: 800;

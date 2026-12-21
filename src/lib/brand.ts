@@ -1,7 +1,7 @@
 /** The site's name and address, in one place. */
-export const SITE_NAME = "what’sthisposition";
+export const SITE_NAME = "ChessLab";
 /** The parts of the wordmark: the second part is drawn in the brand orange. */
-export const WORDMARK = ["what’sthis", "position"] as const;
+export const WORDMARK = ["Chess", "Lab"] as const;
 /**
  * The public address, for page metadata, share previews, the sitemap and robots.txt.
  * NEXT_PUBLIC_SITE_URL overrides it. On Vercel it follows the project's production
@@ -14,8 +14,8 @@ export const SITE_TAGLINE = "Free chess game review, every move explained";
 export const SITE_DESCRIPTION =
   "Free chess game review for Chess.com and Lichess games. Stockfish labels every move from Brilliant to Blunder and explains why, right in your browser.";
 /** For HTTP headers, which must be plain ASCII. */
-export const SITE_ASCII = "whatsthisposition";
-export const SOURCE_URL = "https://github.com/notAkki/whatsthisposition";
+export const SITE_ASCII = "ChessLab";
+export const SOURCE_URL = "https://github.com/notAkki/chesslab";
 export const UPSTREAM_URL = "https://github.com/acunli/whatsthisposition";
 
 function siteUrl(): string {

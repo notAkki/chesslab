@@ -51,7 +51,7 @@ iframe { display: block; width: 100%; height: 230px; border: 0; transition: heig
 @media (prefers-reduced-motion: reduce) { .card { animation: none; } iframe { transition: none; } }
 `;
 
-export const log = (...args: unknown[]) => console.debug("[what’sthisposition]", ...args);
+export const log = (...args: unknown[]) => console.debug("[ChessLab]", ...args);
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -135,7 +135,7 @@ function showCard() {
   const root = host.attachShadow({ mode: "open" });
   // The panel talks only to the page it was opened in (Chess.com or Lichess).
   const src = `${PANEL}?host=${encodeURIComponent(location.origin)}`;
-  root.innerHTML = `<style>${CSS}</style><div class="wrap"><div class="card"><iframe title="what’sthisposition game review" src="${src}"></iframe></div></div>`;
+  root.innerHTML = `<style>${CSS}</style><div class="wrap"><div class="card"><iframe title="ChessLab game review" src="${src}"></iframe></div></div>`;
   document.documentElement.appendChild(host);
   frame = root.querySelector("iframe");
 }

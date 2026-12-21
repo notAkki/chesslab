@@ -1,12 +1,12 @@
-# Contributing to what’sthisposition
+# Contributing to ChessLab
 
 Thanks for helping. Bug reports, ideas, explanation fixes and code are all welcome.
 
 ## Getting started
 
 ```bash
-git clone https://github.com/notAkki/whatsthisposition.git
-cd whatsthisposition
+git clone https://github.com/notAkki/chesslab.git
+cd chesslab
 npm install        # copies the Stockfish build into public/engine
 npm run dev        # http://localhost:3000
 ```

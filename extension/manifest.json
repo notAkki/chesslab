@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Free chess game review & analysis for Chess.com · what’sthisposition",
+  "name": "Free chess game review & analysis for Chess.com · ChessLab",
   "version": "0.0.0",
   "description": "Unlimited free game review for Chess.com and Lichess: Stockfish 19 analysis, accuracy and every move labelled, Brilliant to Blunder.",
   "icons": {
@@ -25,7 +25,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "what’sthisposition",
+    "default_title": "ChessLab",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/16.png",

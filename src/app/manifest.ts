@@ -20,7 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
     // Installed on a phone, the app is in the share sheet: Share a game in the Chess.com or Lichess
-    // app, pick what'sthisposition, and its review opens (src/app/share/route.ts).
+    // app, pick ChessLab, and its review opens (src/app/share/route.ts).
     share_target: { action: "/share", method: "GET", params: { title: "title", text: "text", url: "url" } },
   };
 }

@@ -1,17 +1,17 @@
 {
-  "name": "whatsthisposition",
+  "name": "chesslab",
   "version": "1.0.7",
   "private": true,
-  "description": "what’sthisposition: free, open-source chess game review and position analysis that explains every move.",
+  "description": "ChessLab: free, open-source chess game review and position analysis that explains every move.",
   "license": "GPL-3.0-or-later",
   "author": "Ayushman Chaudhuri (https://ayushman.rocks)",
-  "homepage": "https://github.com/notAkki/whatsthisposition",
+  "homepage": "https://github.com/notAkki/chesslab",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/notAkki/whatsthisposition.git"
+    "url": "git+https://github.com/notAkki/chesslab.git"
   },
   "bugs": {
-    "url": "https://github.com/notAkki/whatsthisposition/issues"
+    "url": "https://github.com/notAkki/chesslab/issues"
   },
   "keywords": [
     "chess",

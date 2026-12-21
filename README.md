@@ -1,4 +1,4 @@
-# what’sthisposition
+# ChessLab
 
 Personal chess review workspace. Import a Chess.com or Lichess game, paste a PGN, or analyse a position from a FEN, board setup, or screenshot. Stockfish searches in the browser.
 

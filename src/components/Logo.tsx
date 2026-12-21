@@ -43,7 +43,7 @@ export function LogoMark({ size = 36, animate = true }: { size?: number; animate
   );
 }
 
-/** The wordmark on its own: "what’sthis" in bone, "position" in orange, one weight. */
+/** The ChessLab wordmark with an orange accent. */
 export function Wordmark({ className = "logo-word" }: { className?: string }) {
   return (
     <span className={className}>

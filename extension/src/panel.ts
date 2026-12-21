@@ -100,7 +100,7 @@ function renderDone(acc: Record<"w" | "b", number | null>, counts: Record<string
     ${opening ? `<p class="opening">${esc(opening)}</p>` : ""}
     <table class="table"><thead><tr><th>${esc(game!.white)}</th><th></th><th>${esc(game!.black)}</th></tr></thead><tbody>${rows}</tbody></table>
     <a class="primary" href="${esc(link)}" target="_blank" rel="noopener">See every move explained →</a>
-    <p class="note">Opens what’sthisposition with this game and this review, step by step: nothing is searched twice.</p>`;
+    <p class="note">Opens ChessLab with this game and this review, step by step: nothing is searched twice.</p>`;
   bind();
 
 }
@@ -110,7 +110,7 @@ function renderError(message: string) {
   const link = game ? reviewLink(SITE_URL, game.pgn, game.bottom, REVIEW_DEPTHS[depthIdx].depth) : SITE_URL;
   app.innerHTML = `${header()}${players()}<p class="status error">${esc(message)}</p>
     <button class="primary" type="button" data-analyse>Try again</button>
-    <a class="secondary" href="${esc(link)}" target="_blank" rel="noopener">Review it on what’sthisposition instead →</a>`;
+    <a class="secondary" href="${esc(link)}" target="_blank" rel="noopener">Review it on ChessLab instead →</a>`;
   bind();
 }
 
@@ -175,7 +175,7 @@ async function analyse() {
     const data = await packReview(positions, depth).catch(() => undefined);
     renderDone(gameAccuracy(review.moves), tally(review.moves), review.opening ? `${review.opening.eco} · ${review.opening.name}` : null, data);
   } catch (e) {
-    console.error("what’sthisposition review failed", e);
+    console.error("ChessLab review failed", e);
     renderError(e instanceof Error && e.message !== "cancelled" ? e.message : "The engine stopped.");
   } finally {
     pool?.dispose();
@@ -189,7 +189,7 @@ addEventListener("message", (e: MessageEvent) => {
   if (msg?.type === "wtp:error" && typeof msg.message === "string" && !game) {
     // The game couldn't be read: say so, with the website as the way out.
     app.innerHTML = `${header()}<p class="status error">${esc(msg.message)}</p>
-      <a class="secondary" href="${esc(SITE_URL)}" target="_blank" rel="noopener">Open what’sthisposition →</a>`;
+      <a class="secondary" href="${esc(SITE_URL)}" target="_blank" rel="noopener">Open ChessLab →</a>`;
     bind();
     return;
   }

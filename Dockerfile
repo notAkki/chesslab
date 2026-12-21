@@ -1,6 +1,6 @@
-# what’sthisposition: production image (Next.js standalone server, ~150 MB).
-#   docker build -t whatsthisposition .
-#   docker run -p 3000:3000 --env-file .env.local whatsthisposition
+# ChessLab: production image (Next.js standalone server, ~150 MB).
+#   docker build -t chesslab .
+#   docker run -p 3000:3000 --env-file .env.local chesslab
 # Everything heavy (Stockfish, the photo reader) runs in visitors' browsers; the
 # server only serves files and two small API routes, so a small machine is enough.
 
