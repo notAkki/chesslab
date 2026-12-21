@@ -4,7 +4,7 @@ import { FAQ } from "./faq";
 import { SITE_DESCRIPTION } from "./brand";
 
 /** Runs the pre-paint script against a minimal stand-in for the page. */
-function run(stored: string | null, throws = false, palette: string | null = null) {
+function run(stored: string | null, throws = false, palette: string | null = null, prefersDark = false) {
   const attrs: Record<string, string> = {};
   const metas = [{ content: THEME_BG[DEFAULT_THEME] }].map((m) => ({ ...m, setAttribute: (_: string, v: string) => (m.content = v), m }));
   const localStorage = {
@@ -18,25 +18,26 @@ function run(stored: string | null, throws = false, palette: string | null = nul
     documentElement: { setAttribute: (k: string, v: string) => (attrs[k] = v) },
     querySelectorAll: () => metas,
   };
-  new Function("localStorage", "document", THEME_SCRIPT)(localStorage, document);
+  const matchMedia = (query: string) => ({ matches: prefersDark && query === "(prefers-color-scheme: dark)" });
+  new Function("localStorage", "document", "matchMedia", THEME_SCRIPT)(localStorage, document, matchMedia);
   return { theme: attrs["data-theme"], palette: attrs["data-board-palette"], metas: metas.map((x) => x.m.content) };
 }
 
 describe("theme script", () => {
   it("applies a stored choice and the browser bar's colour before the first paint", () => {
-    expect(run("light")).toMatchObject({ theme: "light", metas: [THEME_BG.light] });
+    expect(run("light", false, null, true)).toMatchObject({ theme: "light", metas: [THEME_BG.light] });
     expect(run("dark")).toMatchObject({ theme: "dark", metas: [THEME_BG.dark] });
   });
 
-  it("keeps the light default without a valid stored choice", () => {
+  it("uses the browser preference without a valid stored choice", () => {
     expect(DEFAULT_THEME).toBe("light");
-    expect(run(null).theme).toBeUndefined();
-    expect(run("purple").theme).toBeUndefined();
-    expect(run(null).metas).toEqual([THEME_BG.light]);
+    expect(run(null)).toMatchObject({ theme: "light", metas: [THEME_BG.light] });
+    expect(run(null, false, null, true)).toMatchObject({ theme: "dark", metas: [THEME_BG.dark] });
+    expect(run("purple", false, null, true).theme).toBe("dark");
   });
 
   it("never breaks the page when storage is blocked", () => {
-    expect(() => run(null, true)).not.toThrow();
+    expect(run(null, true, null, true).theme).toBe("dark");
   });
 
   it("applies a valid board palette independently of the page theme", () => {

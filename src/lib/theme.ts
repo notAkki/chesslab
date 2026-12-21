@@ -5,7 +5,7 @@
 export type Theme = "light" | "dark";
 
 export const THEME_KEY = "wtp-theme";
-/** The theme a visitor gets until they pick one. */
+/** Fallback for server rendering and browsers without a color preference. */
 export const DEFAULT_THEME: Theme = "light";
 /** Fired on window when the visitor switches theme. */
 export const THEME_EVENT = "wtp:theme";
@@ -17,19 +17,23 @@ export const DEFAULT_BOARD_PALETTE: BoardPalette = "sage";
 export const BOARD_PALETTE_KEY = "wtp-board-palette";
 
 /**
- * Runs before the page paints: applies a stored choice, and gives the browser's bar the
+ * Runs before the page paints: applies a stored choice or the browser preference, and gives the browser's bar the
  * matching colour (the theme-color tags come before it in <head>). Plain ES5, no dependencies.
  */
-export const THEME_SCRIPT = `try{
-  var t=localStorage.getItem("${THEME_KEY}"),c=${JSON.stringify(THEME_BG)};
-  if(t==="light"||t==="dark"){
-    document.documentElement.setAttribute("data-theme",t);
-    var m=document.querySelectorAll('meta[name="theme-color"]');
-    for(var i=0;i<m.length;i++)m[i].setAttribute("content",c[t]);
+export const THEME_SCRIPT = `(function(){
+  var t,b,c=${JSON.stringify(THEME_BG)};
+  try{
+    t=localStorage.getItem("${THEME_KEY}");
+    b=localStorage.getItem("${BOARD_PALETTE_KEY}");
+  }catch(e){}
+  if(t!=="light"&&t!=="dark"){
+    t=typeof matchMedia==="function"&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"${DEFAULT_THEME}";
   }
-  var b=localStorage.getItem("${BOARD_PALETTE_KEY}");
+  document.documentElement.setAttribute("data-theme",t);
+  var m=document.querySelectorAll('meta[name="theme-color"]');
+  for(var i=0;i<m.length;i++)m[i].setAttribute("content",c[t]);
   if(${JSON.stringify(Object.keys(BOARD_PALETTES))}.indexOf(b)!==-1)document.documentElement.setAttribute("data-board-palette",b);
-}catch(e){}`;
+})();`;
 
 /** The theme in use: the visitor's choice, else the default. */
 export function currentTheme(): Theme {
