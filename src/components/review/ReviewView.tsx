@@ -201,7 +201,7 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
   const replayLimit = firstPending < 0 ? n : Math.max(0, firstPending - 1);
   const running = r.status === "running" || r.status === "loading" || r.status === "verifying";
   const replaying = followingReview && running;
-  const canAdvancePreview = active && replaying && previewPly < replayLimit;
+  const canAdvancePreview = active && (!phone || !overview) && replaying && previewPly < replayLimit;
   useEffect(() => {
     if (!canAdvancePreview) return;
     const timer = window.setTimeout(() => setPreviewPly(p => p + 1), 140);
@@ -439,7 +439,7 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
     if (phone && active && !overview) coachingPane.current?.scrollTo({ top: 0 });
   }, [phone, active, overview, boardFen]);
   const boardMove = line ? moveAtPly(line.variation, line.ply) : (sideMove ?? gm);
-  const soundOnBoard = !overview || replaying;
+  const soundOnBoard = !overview || (!phone && replaying);
   useMoveSound(soundOnBoard ? boardFen : game.startFen, soundOnBoard ? boardMove : null, orientation, active && soundOnBoard);
   const sidePosition = sideLine && side ? positionIn(sideLine)(side.ply) : null;
   const placement = useMemo(() => placementFromFen(boardFen), [boardFen]);
