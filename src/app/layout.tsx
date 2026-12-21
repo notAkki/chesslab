@@ -61,6 +61,7 @@ export const viewport: Viewport = {
   themeColor: THEME_BG[DEFAULT_THEME],
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: DOM_GUARD_SCRIPT }} />
       </head>
       <body>
+        <div className="pwa-status-strip" aria-hidden="true" />
         {/* Without JavaScript nothing starts the loading logo (see .veil-play), so it plays at once. */}
         <noscript dangerouslySetInnerHTML={{ __html: "<style>.veil-boot .veil-inner, .veil-boot .veil-inner * { animation-play-state: running !important; }</style>" }} />
         {children}

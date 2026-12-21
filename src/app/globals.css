@@ -143,6 +143,10 @@ body {
   overflow-x: hidden;
 }
 
+.pwa-status-strip {
+  display: none;
+}
+
 button,
 input,
 select,
@@ -8075,6 +8079,15 @@ a.btn {
 
 /* In phone review, only the coaching pane scrolls. */
 @media (max-width: 760px) {
+  body {
+    --phone-top-inset: calc(env(safe-area-inset-top, 0px) + 5px);
+    padding-top: var(--phone-top-inset);
+  }
+
+  .shell {
+    min-height: calc(100svh - var(--phone-top-inset));
+  }
+
   .topbar-app {
     position: static;
   }
@@ -8095,6 +8108,7 @@ a.btn {
   .review {
     --rv-phone-controls-height: 60px;
     --rv-phone-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --rv-phone-edge-padding: max(16px, calc(env(safe-area-inset-left, 0px) + 8px), calc(env(safe-area-inset-right, 0px) + 8px));
     display: block;
     padding: 4px 10px calc(var(--rv-phone-controls-height) + var(--rv-phone-safe-bottom) + 16px);
   }
@@ -8111,12 +8125,12 @@ a.btn {
     --rv-phone-board-chrome: 148px;
     --rv-phone-coaching-space: clamp(100px, 23dvh, 156px);
     --rv-phone-board-cap: calc(
-      100dvh - var(--rv-phone-controls-height) - var(--rv-phone-safe-bottom) -
+      100dvh - var(--phone-top-inset) - var(--rv-phone-controls-height) - var(--rv-phone-safe-bottom) -
       var(--rv-phone-board-chrome) - var(--rv-phone-coaching-space) +
       var(--review-eval-width) + var(--review-board-gap)
     );
     display: grid;
-    height: 100dvh;
+    height: calc(100dvh - var(--phone-top-inset));
     grid-template-rows: auto minmax(0, 1fr);
     gap: 8px;
     padding-bottom: calc(var(--rv-phone-controls-height) + var(--rv-phone-safe-bottom));
@@ -8170,7 +8184,7 @@ a.btn {
     display: flex;
     align-items: center;
     min-height: calc(var(--rv-phone-controls-height) + var(--rv-phone-safe-bottom));
-    padding: 7px max(10px, env(safe-area-inset-right, 0px)) calc(7px + var(--rv-phone-safe-bottom)) max(10px, env(safe-area-inset-left, 0px));
+    padding: 7px var(--rv-phone-edge-padding) calc(7px + var(--rv-phone-safe-bottom));
     border-top: 1px solid var(--line);
     background: var(--night);
   }
@@ -8267,6 +8281,8 @@ a.btn {
     inset-inline-end: 0;
     bottom: calc(100% + 8px);
     min-width: 160px;
+    max-height: calc(100dvh - var(--phone-top-inset) - var(--rv-phone-controls-height) - var(--rv-phone-safe-bottom) - 12px);
+    overflow-y: auto;
     padding: 4px;
     background: var(--slab);
     border: 1px solid var(--line-2);
@@ -8314,6 +8330,39 @@ a.btn {
     grid-template-areas: "board desk";
     grid-template-columns: min(48%, max(128px, var(--rv-phone-board-cap))) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) and (display-mode: standalone) {
+  body {
+    --phone-top-inset: calc(env(safe-area-inset-top, 0px) + 12px);
+  }
+
+  /* Give WebKit an opaque, viewport-fixed surface at the status-bar edge. */
+  .pwa-status-strip {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 41;
+    height: var(--phone-top-inset);
+    background-color: var(--night);
+    pointer-events: none;
+  }
+
+  .shell:has(> .studio-review:not([hidden])) {
+    height: calc(100dvh - var(--phone-top-inset));
+    min-height: 0;
+  }
+
+  .studio-review .rv-desk {
+    position: relative;
+  }
+
+  .studio-review:not([hidden]):has(> .review[data-overview="true"]) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
   }
 }
 

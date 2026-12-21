@@ -182,6 +182,16 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
   const coachingPane = useRef<HTMLElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (!phone || !active || overview) return;
+    const closeOutside = (event: PointerEvent) => {
+      const options = mobileOptions.current;
+      if (options?.open && event.target instanceof Node && !options.contains(event.target)) options.open = false;
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [phone, active, overview]);
+
   // Workers can finish positions out of order. Replay only the analysed prefix,
   // one move at a time, and leave the board at the end once Stockfish is done.
   const firstPending = r.positions.findIndex(position => position === null);
@@ -726,13 +736,10 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
             <button type="button" className="step-btn rv-icon rv-desktop-control" aria-label="Deep analysis" title="Deep analysis" onClick={deepAnalysis}>
               <Icon name="analysis" />
             </button>
-            <details className="rv-mobile-options" ref={mobileOptions} onBlur={(e) => {
-              if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
-              e.currentTarget.open = false;
-            }} onKeyDown={(e) => {
+            <details className="rv-mobile-options" ref={mobileOptions} onKeyDown={(e) => {
               if (e.key !== "Escape" || !e.currentTarget.open) return;
               e.preventDefault();
-              e.currentTarget.querySelector("summary")?.focus();
+              e.currentTarget.querySelector("summary")?.focus({ preventScroll: true });
               e.currentTarget.open = false;
             }}>
               <summary className="step-btn rv-icon" aria-label="Board options" title="Board options"><Icon name="more" /></summary>
@@ -748,7 +755,7 @@ export function ReviewView({ game, orientation, onOrientation, onHome, onDeep, a
                   <button type="button" key={icon} disabled={disabled} onClick={() => {
                     const options = mobileOptions.current;
                     if (options) {
-                      options.querySelector("summary")?.focus();
+                      options.querySelector("summary")?.focus({ preventScroll: true });
                       options.open = false;
                     }
                     action();
